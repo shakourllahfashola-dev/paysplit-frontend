@@ -4,38 +4,49 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Camera, CheckCircle2, Sparkles } from "lucide-react";
 import { sileo } from "sileo";
+import { useCurrentUser } from "@/modules/api/auth";
+import { useVerifyLivenessMutation } from "@/modules/api/onboarding";
+import type { SalaryAccountSummary } from "@/modules/contracts/types";
 import { IdentityApprovedModal } from "@/modules/onboarding/identity-approved-modal";
 import { SalarySetupModal } from "@/modules/onboarding/salary-setup-modal";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { Badge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 import { KycFlowShell } from "@/ui/shells/kyc-flow-shell";
+
+const SAMPLE_SELFIE_BASE64 =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 export default function OnboardingLivenessPage() {
   const router = useRouter();
-  const { user, updateUser } = useFixtureStore();
-  const [capturing, setCapturing] = React.useState(false);
+  const { data: user } = useCurrentUser();
+  const verifyLiveness = useVerifyLivenessMutation();
   const [captured, setCaptured] = React.useState(false);
+  const [provisionedAccount, setProvisionedAccount] = React.useState<SalaryAccountSummary | null>(null);
   const [approvedModalOpen, setApprovedModalOpen] = React.useState(false);
   const [salaryModalOpen, setSalaryModalOpen] = React.useState(false);
+  const [serverError, setServerError] = React.useState<string | null>(null);
 
   const handleCapture = async () => {
-    setCapturing(true);
-    await new Promise((r) => setTimeout(r, 350));
-    setCapturing(false);
-    setCaptured(true);
-    updateUser({ kycStatus: "APPROVED" });
-    sileo.success({
-      title: "Liveness check passed",
-      description: "Your identity is approved and your dedicated salary account is active.",
-    });
-    setApprovedModalOpen(true);
+    setServerError(null);
+    try {
+      const res = await verifyLiveness.mutateAsync({ selfieBase64: SAMPLE_SELFIE_BASE64 });
+      setCaptured(true);
+      setProvisionedAccount(res.salaryAccount);
+      sileo.success({
+        title: "Liveness check passed",
+        description: "Your identity is verified and your dedicated salary account is ready.",
+      });
+      setApprovedModalOpen(true);
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Liveness check failed.");
+    }
   };
 
   return (
     <KycFlowShell
       currentStep="liveness"
-      userName={user.firstName}
+      userName={user?.firstName ?? "Account"}
       previousHref="/onboarding/kyc"
     >
       <div className="mb-6 flex flex-wrap items-start justify-between gap-2">
@@ -49,6 +60,8 @@ export default function OnboardingLivenessPage() {
           {captured ? "Verified" : "Ready"}
         </Badge>
       </div>
+
+      {serverError ? <ErrorBanner title="Liveness error" message={serverError} className="mb-4" /> : null}
 
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-surface-subtle px-6 py-10 text-center">
         <div
@@ -70,12 +83,17 @@ export default function OnboardingLivenessPage() {
         </p>
         <p className="mt-1 max-w-sm text-xs text-gray-600">
           {captured
-            ? "Face match score passed threshold (99.2%). You can now configure expected payday rules."
+            ? "Face match passed verification. Configure expected payday details to enable split previews."
             : "We match a real-time selfie frame against your verified government record."}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Button type="button" size="lg" isLoading={capturing} onClick={handleCapture}>
+          <Button
+            type="button"
+            size="lg"
+            isLoading={verifyLiveness.isPending}
+            onClick={() => void handleCapture()}
+          >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             {captured ? "Re-run Check" : "Start Liveness Check"}
           </Button>
@@ -90,6 +108,7 @@ export default function OnboardingLivenessPage() {
       <IdentityApprovedModal
         open={approvedModalOpen}
         onOpenChange={setApprovedModalOpen}
+        salaryAccount={provisionedAccount}
         onContinueToSalary={() => {
           setApprovedModalOpen(false);
           setSalaryModalOpen(true);

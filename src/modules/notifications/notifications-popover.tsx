@@ -2,15 +2,22 @@
 
 import * as React from "react";
 import { Bell, CheckCheck } from "lucide-react";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { cn } from "@/lib/cn";
+import {
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+  useNotifications,
+} from "@/modules/api/dashboard-tx";
 
 export function NotificationsPopover() {
-  const { notifications, markNotificationRead, markAllNotificationsRead } = useFixtureStore();
+  const { data } = useNotifications(20);
+  const markRead = useMarkNotificationReadMutation();
+  const markAllRead = useMarkAllNotificationsReadMutation();
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const notifications = data?.items ?? [];
+  const unreadCount = data?.unreadCount ?? 0;
 
   React.useEffect(() => {
     if (!open) return;
@@ -57,7 +64,8 @@ export function NotificationsPopover() {
             {unreadCount > 0 ? (
               <button
                 type="button"
-                onClick={markAllNotificationsRead}
+                disabled={markAllRead.isPending}
+                onClick={() => markAllRead.mutate()}
                 className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700 hover:underline cursor-pointer"
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -76,7 +84,9 @@ export function NotificationsPopover() {
                 <li key={item.id}>
                   <button
                     type="button"
-                    onClick={() => markNotificationRead(item.id)}
+                    onClick={() => {
+                      if (!item.read) markRead.mutate(item.id);
+                    }}
                     className={cn(
                       "w-full rounded-xl p-2.5 text-left transition-colors hover:bg-gray-50 cursor-pointer",
                       !item.read && "bg-brand-50/50"

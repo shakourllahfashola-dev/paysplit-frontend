@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sileo";
-import { FixtureStoreProvider } from "@/modules/preview/fixture-store";
 import { ApiError } from "@/lib/api/problem";
 
 function createQueryClient(): QueryClient {
@@ -37,7 +36,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <FixtureStoreProvider>{children}</FixtureStoreProvider>
+      {children}
       <Toaster
         position="top-center"
         options={{

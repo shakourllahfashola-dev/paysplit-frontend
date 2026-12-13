@@ -11,10 +11,10 @@ export function SplitAllocationBar({
   const active = rules.filter((r) => r.status === "ACTIVE");
   const walletTotal = active
     .filter((r) => r.destinationType === "WALLET")
-    .reduce((acc, r) => acc + r.estimatedAmountMinor, 0);
+    .reduce((acc, r) => acc + r.projectedAmountMinor, 0);
   const benTotal = active
     .filter((r) => r.destinationType === "BENEFICIARY")
-    .reduce((acc, r) => acc + r.estimatedAmountMinor, 0);
+    .reduce((acc, r) => acc + r.projectedAmountMinor, 0);
 
   const walletPct = salaryBaselineMinor > 0 ? Math.min(100, (walletTotal / salaryBaselineMinor) * 100) : 0;
   const benPct =

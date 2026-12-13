@@ -7,13 +7,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Circle } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { sileo } from "sileo";
+import { ApiError } from "@/lib/api/problem";
+import { useRegisterMutation } from "@/modules/api/auth";
 import { AuthCardShell } from "@/modules/auth/auth-card-shell";
 import { registerSchema, type RegisterFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
 import { FieldWrapper, Input, SelectField } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const registerMutation = useRegisterMutation();
+  const [serverError, setServerError] = React.useState<string | null>(null);
+
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -35,11 +41,30 @@ export default function RegisterPage() {
   ];
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    sileo.success({
-      title: "Verification code sent",
-      description: `Check ${values.email} for your 6-digit OTP.`,
-    });
-    router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
+    setServerError(null);
+    try {
+      await registerMutation.mutateAsync({
+        firstName: values.firstName,
+        lastName: values.lastName,
+        email: values.email,
+        password: values.password,
+        confirmPassword: values.confirmPassword,
+      });
+      sileo.success({
+        title: "Verification code sent",
+        description: `Check ${values.email} for your 6-digit OTP.`,
+      });
+      router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.fieldErrors) {
+        for (const [field, msg] of Object.entries(err.fieldErrors)) {
+          if (field in values) {
+            form.setError(field as keyof RegisterFormValues, { message: msg });
+          }
+        }
+      }
+      setServerError(err instanceof Error ? err.message : "Could not create account.");
+    }
   });
 
   return (
@@ -56,6 +81,8 @@ export default function RegisterPage() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {serverError ? <ErrorBanner title="Registration error" message={serverError} /> : null}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FieldWrapper
             id="reg-first-name"
@@ -190,7 +217,12 @@ export default function RegisterPage() {
           ) : null}
         </div>
 
-        <Button type="submit" size="lg" className="w-full" isLoading={form.formState.isSubmitting}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          isLoading={form.formState.isSubmitting || registerMutation.isPending}
+        >
           Create Account
         </Button>
       </form>

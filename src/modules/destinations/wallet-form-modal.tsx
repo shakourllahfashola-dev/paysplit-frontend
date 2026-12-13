@@ -1,15 +1,17 @@
 "use client";
 
+import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
 import { parseMajorToMinor } from "@/lib/money";
+import { useCreateWalletMutation, useUpdateWalletMutation } from "@/modules/api/destinations";
 import type { WalletSummaryView } from "@/modules/contracts/types";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { walletFormSchema, type WalletFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
 import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
 import { FieldWrapper, Input, SelectField } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 export function WalletFormModal({
   open,
@@ -20,11 +22,13 @@ export function WalletFormModal({
   onOpenChange: (open: boolean) => void;
   editingWallet?: WalletSummaryView | null;
 }) {
-  const { addWallet, updateWallet } = useFixtureStore();
+  const createWallet = useCreateWalletMutation();
+  const updateWallet = useUpdateWalletMutation(editingWallet?.id ?? "");
+  const [serverError, setServerError] = React.useState<string | null>(null);
 
   const form = useForm<WalletFormValues>({
     resolver: zodResolver(walletFormSchema),
-    defaultValues: {
+    values: {
       name: editingWallet?.name ?? "",
       category: editingWallet?.category ?? "SAVINGS",
       targetAmountMajor: editingWallet?.targetAmountMinor
@@ -33,30 +37,33 @@ export function WalletFormModal({
     },
   });
 
-  const handleSubmit = form.handleSubmit((values) => {
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
     const targetMinor = values.targetAmountMajor ? parseMajorToMinor(values.targetAmountMajor) : null;
-    if (editingWallet) {
-      updateWallet(editingWallet.id, {
-        name: values.name,
-        category: values.category,
-        targetAmountMinor: targetMinor,
-      });
-      sileo.success({ title: "Wallet updated", description: `${values.name} saved.` });
-    } else {
-      addWallet({
-        id: "",
-        name: values.name,
-        category: values.category,
-        targetAmountMinor: targetMinor,
-        balanceMinor: 0,
-        currencyCode: "NGN",
-        archived: false,
-        createdAt: new Date().toISOString(),
-      });
-      sileo.success({ title: "Wallet created", description: `${values.name} is ready for split rules.` });
+    try {
+      if (editingWallet) {
+        await updateWallet.mutateAsync({
+          name: values.name,
+          category: values.category,
+          targetAmountMinor: targetMinor,
+        });
+        sileo.success({ title: "Wallet updated", description: `${values.name} saved.` });
+      } else {
+        await createWallet.mutateAsync({
+          name: values.name,
+          category: values.category,
+          targetAmountMinor: targetMinor,
+        });
+        sileo.success({
+          title: "Wallet created",
+          description: `${values.name} is ready for split rules.`,
+        });
+      }
+      form.reset();
+      onOpenChange(false);
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Could not save wallet.");
     }
-    form.reset();
-    onOpenChange(false);
   });
 
   return (
@@ -66,6 +73,8 @@ export function WalletFormModal({
         description="Internal Wallets isolate partitioned salary funds inside your ledger account."
       >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {serverError ? <ErrorBanner title="Save failed" message={serverError} /> : null}
+
           <FieldWrapper
             id="wallet-name"
             label="Wallet name"
@@ -114,7 +123,10 @@ export function WalletFormModal({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting || createWallet.isPending || updateWallet.isPending}
+            >
               {editingWallet ? "Save Changes" : "Create Wallet"}
             </Button>
           </ModalFooter>

@@ -5,34 +5,55 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, GitFork, History, Pause, Play, Plus, Trash2 } from "lucide-react";
 import { sileo } from "sileo";
 import { formatBpsToPercent, formatMinorToCurrency } from "@/lib/money";
-import type { SplitRuleView } from "@/modules/contracts/types";
+import {
+  useDeleteSplitRuleMutation,
+  useSplitRulesOverview,
+  useUpdateSplitRuleMutation,
+  useUpdateSplitRuleStatusMutation,
+} from "@/modules/api/splits";
+import type { SplitRuleView, UserProfileView } from "@/modules/contracts/types";
 import { KycLockedState } from "@/modules/destinations/kyc-locked-state";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { RunNowModal } from "@/modules/splits/run-now-modal";
 import { SplitAllocationBar } from "@/modules/splits/split-allocation-bar";
 import { SplitRuleFormModal } from "@/modules/splits/split-rule-form-modal";
 import { Badge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
 import { Card, CardContent } from "@/ui/primitives/card";
-import { EmptyStateCard } from "@/ui/primitives/state-feedback";
+import { EmptyStateCard, ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import { CustomerShell } from "@/ui/shells/customer-shell";
 import { PageHeader } from "@/ui/shells/page-header";
 
-export default function SplitRulesPage() {
-  const { user, salaryAccount, rules, updateRule, removeRule } = useFixtureStore();
+function SplitRulesContent({ user }: { user: UserProfileView }) {
+  const { data: overview, isLoading, error, refetch } = useSplitRulesOverview();
+  const updateRule = useUpdateSplitRuleMutation();
+  const updateStatus = useUpdateSplitRuleStatusMutation();
+  const deleteRule = useDeleteSplitRuleMutation();
+
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingRule, setEditingRule] = React.useState<SplitRuleView | null>(null);
   const [runNowOpen, setRunNowOpen] = React.useState(false);
 
+  const rules = overview?.rules ?? [];
   const sortedRules = [...rules].sort((a, b) => a.priority - b.priority);
 
-  const nudgePriority = (rule: SplitRuleView, delta: -1 | 1) => {
+  const nudgePriority = async (rule: SplitRuleView, delta: -1 | 1) => {
     const nextPriority = Math.min(10, Math.max(1, rule.priority + delta));
-    updateRule(rule.id, { priority: nextPriority });
+    if (nextPriority === rule.priority) return;
+    await updateRule.mutateAsync({
+      ruleId: rule.id,
+      payload: {
+        name: rule.name,
+        allocationType: rule.allocationType,
+        fixedAmountMinor: rule.fixedAmountMinor,
+        percentageBps: rule.percentageBps,
+        priority: nextPriority,
+        status: rule.status,
+      },
+    });
   };
 
   return (
-    <CustomerShell>
+    <>
       <PageHeader
         title="Split Rules"
         subtitle="Configure priority order, percentage, or fixed NGN rules applied automatically on every salary deposit."
@@ -70,11 +91,19 @@ export default function SplitRulesPage() {
 
       {user.kycStatus !== "APPROVED" ? (
         <KycLockedState />
+      ) : isLoading ? (
+        <LoadingSkeleton rows={4} label="Loading split rules" />
+      ) : error ? (
+        <ErrorBanner
+          title="Could not load split rules"
+          message={error instanceof Error ? error.message : "Failed to load split rules."}
+          onRetry={() => void refetch()}
+        />
       ) : (
         <div className="space-y-6">
           <SplitAllocationBar
             rules={sortedRules}
-            salaryBaselineMinor={salaryAccount.expectedSalaryMinor ?? 85_000_000}
+            salaryBaselineMinor={overview?.baselineSalaryMinor ?? 0}
           />
 
           {sortedRules.length === 0 ? (
@@ -100,7 +129,9 @@ export default function SplitRulesPage() {
                         </span>
                         <h2 className="text-sm font-semibold text-black">{rule.name}</h2>
                         <Badge variant={rule.destinationType === "WALLET" ? "brand" : "default"}>
-                          {rule.destinationType === "WALLET" ? "Internal Wallet" : "External Beneficiary"}
+                          {rule.destinationType === "WALLET"
+                            ? "Internal Wallet"
+                            : "External Beneficiary"}
                         </Badge>
                         <Badge variant={rule.status === "ACTIVE" ? "success" : "neutral"}>
                           {rule.status}
@@ -119,7 +150,7 @@ export default function SplitRulesPage() {
                             : formatMinorToCurrency(rule.fixedAmountMinor ?? 0)}
                         </p>
                         <p className="tabular-money text-[11px] text-gray-600">
-                          Est. {formatMinorToCurrency(rule.estimatedAmountMinor)} / pay
+                          Est. {formatMinorToCurrency(rule.projectedAmountMinor)} / pay
                         </p>
                       </div>
 
@@ -129,7 +160,7 @@ export default function SplitRulesPage() {
                           size="icon"
                           variant="outline"
                           aria-label={`Move ${rule.name} higher priority`}
-                          onClick={() => nudgePriority(rule, -1)}
+                          onClick={() => void nudgePriority(rule, -1)}
                         >
                           <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
@@ -138,7 +169,7 @@ export default function SplitRulesPage() {
                           size="icon"
                           variant="outline"
                           aria-label={`Move ${rule.name} lower priority`}
-                          onClick={() => nudgePriority(rule, 1)}
+                          onClick={() => void nudgePriority(rule, 1)}
                         >
                           <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
@@ -147,7 +178,8 @@ export default function SplitRulesPage() {
                           size="sm"
                           variant="outline"
                           onClick={() =>
-                            updateRule(rule.id, {
+                            void updateStatus.mutateAsync({
+                              ruleId: rule.id,
                               status: rule.status === "ACTIVE" ? "PAUSED" : "ACTIVE",
                             })
                           }
@@ -172,7 +204,7 @@ export default function SplitRulesPage() {
                           variant="ghost"
                           aria-label={`Delete ${rule.name}`}
                           onClick={() => {
-                            removeRule(rule.id);
+                            void deleteRule.mutateAsync(rule.id);
                             sileo.info({ title: "Rule removed", description: `${rule.name} deleted.` });
                           }}
                         >
@@ -188,8 +220,17 @@ export default function SplitRulesPage() {
         </div>
       )}
 
-      <SplitRuleFormModal open={formOpen} onOpenChange={setFormOpen} editingRule={editingRule} />
+      <SplitRuleFormModal
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        editingRule={editingRule}
+        baselineSalaryMinor={overview?.baselineSalaryMinor || 85_000_000}
+      />
       <RunNowModal open={runNowOpen} onOpenChange={setRunNowOpen} />
-    </CustomerShell>
+    </>
   );
+}
+
+export default function SplitRulesPage() {
+  return <CustomerShell>{(user) => <SplitRulesContent user={user} />}</CustomerShell>;
 }

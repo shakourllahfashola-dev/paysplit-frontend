@@ -7,24 +7,35 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Shield } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
+import { useAdminLoginMutation } from "@/modules/api/auth";
 import { loginSchema, type LoginFormValues } from "@/modules/validation/schemas";
 import { BrandLogo } from "@/ui/primitives/brand-logo";
 import { Button } from "@/ui/primitives/button";
 import { FieldWrapper, Input } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const loginMutation = useAdminLoginMutation();
+  const [serverError, setServerError] = React.useState<string | null>(null);
+
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
 
-  const handleSubmit = form.handleSubmit(() => {
-    sileo.success({
-      title: "Admin session started",
-      description: "Opening isolated operations console.",
-    });
-    router.push("/admin");
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
+    try {
+      await loginMutation.mutateAsync({ email: values.email, password: values.password });
+      sileo.success({
+        title: "Admin session started",
+        description: "Opening isolated operations console.",
+      });
+      router.push("/admin");
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Invalid admin credentials.");
+    }
   });
 
   return (
@@ -47,6 +58,8 @@ export default function AdminLoginPage() {
         </p>
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+          {serverError ? <ErrorBanner title="Sign in failed" message={serverError} /> : null}
+
           <FieldWrapper
             id="admin-email"
             label="Admin email"
@@ -83,7 +96,12 @@ export default function AdminLoginPage() {
             </Link>
           </div>
 
-          <Button type="submit" size="lg" className="w-full" isLoading={form.formState.isSubmitting}>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            isLoading={form.formState.isSubmitting || loginMutation.isPending}
+          >
             Sign in to Admin Console
           </Button>
         </form>

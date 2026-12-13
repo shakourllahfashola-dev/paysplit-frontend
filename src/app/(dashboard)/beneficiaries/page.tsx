@@ -4,24 +4,26 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Plus } from "lucide-react";
+import { useBeneficiaries, useWallets } from "@/modules/api/destinations";
+import type { UserProfileView } from "@/modules/contracts/types";
 import { BeneficiaryFormModal } from "@/modules/destinations/beneficiary-form-modal";
 import { KycLockedState } from "@/modules/destinations/kyc-locked-state";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { Badge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/primitives/card";
-import { EmptyStateCard } from "@/ui/primitives/state-feedback";
+import { EmptyStateCard, ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import { Tabs } from "@/ui/primitives/tabs";
 import { CustomerShell } from "@/ui/shells/customer-shell";
 import { PageHeader } from "@/ui/shells/page-header";
 
-export default function BeneficiariesPage() {
+function BeneficiariesContent({ user }: { user: UserProfileView }) {
   const router = useRouter();
-  const { user, wallets, beneficiaries } = useFixtureStore();
+  const { data: wallets = [] } = useWallets();
+  const { data: beneficiaries = [], isLoading, error, refetch } = useBeneficiaries();
   const [modalOpen, setModalOpen] = React.useState(false);
 
   return (
-    <CustomerShell>
+    <>
       <PageHeader
         title="Destinations"
         subtitle="Verified external Nigerian bank accounts for automated payroll payouts."
@@ -48,6 +50,14 @@ export default function BeneficiariesPage() {
 
       {user.kycStatus !== "APPROVED" ? (
         <KycLockedState />
+      ) : isLoading ? (
+        <LoadingSkeleton rows={3} label="Loading beneficiaries" />
+      ) : error ? (
+        <ErrorBanner
+          title="Could not load beneficiaries"
+          message={error instanceof Error ? error.message : "Failed to fetch beneficiaries."}
+          onRetry={() => void refetch()}
+        />
       ) : beneficiaries.length === 0 ? (
         <EmptyStateCard
           icon={<Building2 className="h-5 w-5" aria-hidden="true" />}
@@ -65,18 +75,18 @@ export default function BeneficiariesPage() {
             <Card key={ben.id} className="flex flex-col justify-between">
               <CardHeader className="flex flex-row items-start justify-between gap-2">
                 <div>
-                  <Badge variant="default">{ben.relationshipTag}</Badge>
-                  <CardTitle className="mt-2 text-base">{ben.alias}</CardTitle>
+                  <Badge variant="default">{ben.category}</Badge>
+                  <CardTitle className="mt-2 text-base">{ben.name}</CardTitle>
                 </div>
-                <Badge variant={ben.verified ? "success" : "warning"}>
-                  {ben.verified ? "NUBAN Verified" : "Pending"}
+                <Badge variant={ben.status === "ACTIVE" ? "success" : "warning"}>
+                  {ben.status === "ACTIVE" ? "NUBAN Verified" : ben.status}
                 </Badge>
               </CardHeader>
 
               <CardContent className="space-y-3 text-xs">
                 <div className="rounded-xl bg-surface-subtle p-3">
                   <p className="font-semibold text-black">{ben.bankName}</p>
-                  <p className="mt-0.5 font-mono text-gray-800">{ben.accountNumberMasked}</p>
+                  <p className="mt-0.5 font-mono text-gray-800">{ben.maskedAccountNumber}</p>
                   <p className="mt-0.5 text-[11px] text-gray-600">{ben.accountName}</p>
                 </div>
                 <Button variant="outline" size="sm" className="w-full" asChild>
@@ -89,6 +99,10 @@ export default function BeneficiariesPage() {
       )}
 
       <BeneficiaryFormModal open={modalOpen} onOpenChange={setModalOpen} />
-    </CustomerShell>
+    </>
   );
+}
+
+export default function BeneficiariesPage() {
+  return <CustomerShell>{(user) => <BeneficiariesContent user={user} />}</CustomerShell>;
 }

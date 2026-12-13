@@ -1,7 +1,6 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { sileo } from "sileo";
 import { formatMinorToCurrency } from "@/lib/money";
 import type { TransactionSummaryView } from "@/modules/contracts/types";
 import { Badge } from "@/ui/primitives/badge";
@@ -19,12 +18,8 @@ export function TransactionReceiptModal({
 }) {
   if (!transaction) return null;
 
-  const handleDownloadPdf = () => {
-    sileo.success({
-      title: "Receipt prepared",
-      description: `Receipt ${transaction.referenceCode}.pdf will stream from /api/proxy/transactions/${transaction.id}/receipt.pdf once live backend sync completes in Phase 5.`,
-    });
-  };
+  const isInflow = transaction.direction === "INFLOW" || transaction.signedAmountMinor > 0;
+  const pdfHref = `/api/proxy/v1/transactions/${encodeURIComponent(transaction.id)}/receipt.pdf`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -36,7 +31,7 @@ export function TransactionReceiptModal({
           <div className="rounded-2xl border border-gray-100 bg-kpi-gradient p-5 text-center">
             <p className="text-xs font-medium text-gray-700">{transaction.category}</p>
             <p className="tabular-money mt-1 text-2xl font-bold text-black">
-              {transaction.direction === "CREDIT" ? "+" : "-"}
+              {isInflow ? "+" : "-"}
               {formatMinorToCurrency(transaction.amountMinor, { currency: transaction.currencyCode })}
             </p>
             <div className="mt-2 flex justify-center">
@@ -90,9 +85,11 @@ export function TransactionReceiptModal({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          <Button type="button" variant="primary" onClick={handleDownloadPdf}>
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Download PDF Receipt
+          <Button variant="primary" asChild>
+            <a href={pdfHref} download={`${transaction.referenceCode}.pdf`}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Download PDF Receipt
+            </a>
           </Button>
         </ModalFooter>
       </DialogContent>
