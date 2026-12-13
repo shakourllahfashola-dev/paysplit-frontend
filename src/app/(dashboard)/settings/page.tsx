@@ -6,46 +6,65 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Download, LogOut } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
+import { useChangePasswordMutation, useCustomerLogoutMutation } from "@/modules/api/auth";
+import {
+  useNotificationPreferences,
+  useUpdateNotificationPreferencesMutation,
+} from "@/modules/api/dashboard-tx";
+import { useSalaryAccount } from "@/modules/api/onboarding";
+import type { NotificationPreference, UserProfileView } from "@/modules/contracts/types";
 import { SalarySetupModal } from "@/modules/onboarding/salary-setup-modal";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { changePasswordSchema, type ChangePasswordFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/primitives/card";
 import { FieldWrapper, Input } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 import { Tabs } from "@/ui/primitives/tabs";
 import { CustomerShell } from "@/ui/shells/customer-shell";
 import { PageHeader } from "@/ui/shells/page-header";
 
-export default function SettingsPage() {
+function SettingsContent({ user }: { user: UserProfileView }) {
   const router = useRouter();
-  const { user, preferences, updatePreferences, salaryAccount, wallets, beneficiaries } =
-    useFixtureStore();
+  const logoutMutation = useCustomerLogoutMutation();
+  const changePassword = useChangePasswordMutation();
+  const { data: salaryData } = useSalaryAccount();
+  const { data: preferences } = useNotificationPreferences();
+  const updatePrefs = useUpdateNotificationPreferencesMutation();
+
   const [tab, setTab] = React.useState("profile");
   const [salaryOpen, setSalaryOpen] = React.useState(false);
+  const [pwError, setPwError] = React.useState<string | null>(null);
 
   const passwordForm = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
 
-  const handlePasswordSubmit = passwordForm.handleSubmit(() => {
-    sileo.success({ title: "Password updated", description: "Your login credentials have changed." });
-    passwordForm.reset();
+  const handlePasswordSubmit = passwordForm.handleSubmit(async (values) => {
+    setPwError(null);
+    try {
+      await changePassword.mutateAsync({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      });
+      sileo.success({ title: "Password updated", description: "Your login credentials have changed." });
+      passwordForm.reset();
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : "Failed to change password.");
+    }
   });
 
-  const handleDownloadJson = () => {
-    const payload = { user, salaryAccount, walletsCount: wallets.length, beneficiariesCount: beneficiaries.length, preferences };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "paysplit-user-data.json";
-    a.click();
-    URL.revokeObjectURL(url);
-    sileo.success({ title: "Export complete", description: "Downloaded paysplit-user-data.json." });
+  const handleSignOut = async () => {
+    await logoutMutation.mutateAsync();
+    sileo.info({ title: "Signed out" });
+    router.push("/login");
   };
 
-  const toggleItems: Array<{ key: keyof typeof preferences; label: string; desc: string }> = [
+  const toggleItems: Array<{
+    key: Exclude<keyof NotificationPreference, "updatedAt">;
+    label: string;
+    desc: string;
+  }> = [
     { key: "emailSalaryReceived", label: "Salary Received Emails", desc: "Notify when payroll settles into your DVA." },
     { key: "emailSplitCompleted", label: "Split Completed Emails", desc: "Send itemized summaries when split rules finish." },
     { key: "emailTransferFailed", label: "Transfer Failure Alerts", desc: "Immediate alert when an external payout fails." },
@@ -54,8 +73,13 @@ export default function SettingsPage() {
     { key: "inAppEnabled", label: "In-App Notification Bell", desc: "Show real-time alerts inside the header bell menu." },
   ];
 
+  const handleTogglePref = (key: Exclude<keyof NotificationPreference, "updatedAt">, checked: boolean) => {
+    if (!preferences) return;
+    updatePrefs.mutate({ ...preferences, [key]: checked });
+  };
+
   return (
-    <CustomerShell>
+    <>
       <PageHeader
         title="Settings"
         subtitle="Manage your profile, salary expectations, notification preferences, security, and data export."
@@ -63,10 +87,8 @@ export default function SettingsPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => {
-              sileo.info({ title: "Signed out" });
-              router.push("/login");
-            }}
+            isLoading={logoutMutation.isPending}
+            onClick={() => void handleSignOut()}
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Sign Out
@@ -96,7 +118,7 @@ export default function SettingsPage() {
             <CardContent className="space-y-2.5 text-xs">
               <p><span className="text-gray-600">Name:</span> <strong className="text-black">{user.firstName} {user.lastName}</strong></p>
               <p><span className="text-gray-600">Email:</span> <strong className="text-black">{user.email}</strong></p>
-              <p><span className="text-gray-600">Country:</span> <strong className="text-black">{user.countryCode}</strong></p>
+              <p><span className="text-gray-600">Country:</span> <strong className="text-black">{user.countryCode ?? "Not set"}</strong></p>
               <p><span className="text-gray-600">KYC Status:</span> <strong className="text-success-text">{user.kycStatus}</strong></p>
             </CardContent>
           </Card>
@@ -104,14 +126,20 @@ export default function SettingsPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Salary Schedule</CardTitle>
-              <Button type="button" size="sm" variant="outline" onClick={() => setSalaryOpen(true)}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={user.kycStatus !== "APPROVED"}
+                onClick={() => setSalaryOpen(true)}
+              >
                 Edit Schedule
               </Button>
             </CardHeader>
             <CardContent className="space-y-2.5 text-xs">
-              <p><span className="text-gray-600">Employer:</span> <strong className="text-black">{salaryAccount.employerName ?? "Not set"}</strong></p>
-              <p><span className="text-gray-600">Expected Payday:</span> <strong className="text-black">{salaryAccount.expectedPaydayDay ? `${salaryAccount.expectedPaydayDay}th monthly` : "Not set"}</strong></p>
-              <p><span className="text-gray-600">Auto-Split Enabled:</span> <strong className="text-black">{salaryAccount.autoSplitEnabled ? "Yes" : "Paused"}</strong></p>
+              <p><span className="text-gray-600">Employer:</span> <strong className="text-black">{salaryData?.account?.employerName ?? "Not set"}</strong></p>
+              <p><span className="text-gray-600">Expected Payday:</span> <strong className="text-black">{salaryData?.account?.expectedSalaryDay ? `${salaryData.account.expectedSalaryDay}th monthly` : "Not set"}</strong></p>
+              <p><span className="text-gray-600">Account Status:</span> <strong className="text-black">{salaryData?.account?.status ?? "NOT PROVISIONED"}</strong></p>
             </CardContent>
           </Card>
         </div>
@@ -124,6 +152,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handlePasswordSubmit} noValidate className="space-y-4">
+              {pwError ? <ErrorBanner title="Change password error" message={pwError} /> : null}
               <FieldWrapper
                 id="sec-current"
                 label="Current password"
@@ -166,7 +195,10 @@ export default function SettingsPage() {
                   {...passwordForm.register("confirmPassword")}
                 />
               </FieldWrapper>
-              <Button type="submit" isLoading={passwordForm.formState.isSubmitting}>
+              <Button
+                type="submit"
+                isLoading={passwordForm.formState.isSubmitting || changePassword.isPending}
+              >
                 Update Password
               </Button>
             </form>
@@ -188,8 +220,9 @@ export default function SettingsPage() {
                 </div>
                 <input
                   type="checkbox"
-                  checked={preferences[item.key]}
-                  onChange={(e) => updatePreferences({ [item.key]: e.target.checked })}
+                  checked={Boolean(preferences?.[item.key])}
+                  disabled={!preferences || updatePrefs.isPending}
+                  onChange={(e) => handleTogglePref(item.key, e.target.checked)}
                   className="h-4 w-4 rounded border-gray-300 text-brand-700"
                 />
               </label>
@@ -207,15 +240,21 @@ export default function SettingsPage() {
             <p>
               Download a structured JSON copy of your profile, masked salary account, wallets, beneficiaries, split history, and preferences.
             </p>
-            <Button type="button" variant="outline" onClick={handleDownloadJson}>
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Download User Data JSON
+            <Button variant="outline" asChild>
+              <a href="/api/proxy/v1/profile/export" download="paysplit-user-data.json">
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Download User Data JSON
+              </a>
             </Button>
           </CardContent>
         </Card>
       ) : null}
 
       <SalarySetupModal open={salaryOpen} onOpenChange={setSalaryOpen} />
-    </CustomerShell>
+    </>
   );
+}
+
+export default function SettingsPage() {
+  return <CustomerShell>{(user) => <SettingsContent user={user} />}</CustomerShell>;
 }

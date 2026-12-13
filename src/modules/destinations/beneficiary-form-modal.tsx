@@ -1,14 +1,20 @@
 "use client";
 
+import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { sileo } from "sileo";
-import { NIGERIAN_BANKS, useFixtureStore } from "@/modules/preview/fixture-store";
+import {
+  useBanks,
+  useCreateBeneficiaryMutation,
+  useResolveBankAccountMutation,
+} from "@/modules/api/destinations";
 import { beneficiaryFormSchema, type BeneficiaryFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
 import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
 import { FieldWrapper, Input, SelectField } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 export function BeneficiaryFormModal({
   open,
@@ -17,39 +23,59 @@ export function BeneficiaryFormModal({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { addBeneficiary } = useFixtureStore();
+  const { data: banks = [] } = useBanks();
+  const resolveMutation = useResolveBankAccountMutation();
+  const createBeneficiary = useCreateBeneficiaryMutation();
+  const [resolvedName, setResolvedName] = React.useState<string | null>(null);
+  const [serverError, setServerError] = React.useState<string | null>(null);
+
   const form = useForm<BeneficiaryFormValues>({
     resolver: zodResolver(beneficiaryFormSchema),
     defaultValues: {
       alias: "",
-      bankCode: "058",
+      bankCode: banks[0]?.code ?? "058",
       accountNumber: "",
       relationshipTag: "Family",
     },
   });
-  const watchedAccount = useWatch({ control: form.control, name: "accountNumber" }) ?? "";
-  const resolvedName = /^\d{10}$/.test(watchedAccount) ? "VERIFIED ACCOUNT HOLDER" : null;
 
-  const handleSubmit = form.handleSubmit((values) => {
-    const bank = NIGERIAN_BANKS.find((b) => b.code === values.bankCode);
-    const masked = `****${values.accountNumber.slice(-4)}`;
-    addBeneficiary({
-      id: "",
-      alias: values.alias,
-      bankCode: values.bankCode,
-      bankName: bank?.name ?? "Verified Nigerian Bank",
-      accountNumberMasked: masked,
-      accountName: resolvedName ?? "VERIFIED ACCOUNT HOLDER",
-      relationshipTag: values.relationshipTag,
-      verified: true,
-      createdAt: new Date().toISOString(),
-    });
-    sileo.success({
-      title: "Beneficiary saved",
-      description: `${values.alias} (${masked}) verified and ready for payout rules.`,
-    });
-    form.reset();
-    onOpenChange(false);
+  const watchedAccount = useWatch({ control: form.control, name: "accountNumber" }) ?? "";
+  const watchedBankCode = useWatch({ control: form.control, name: "bankCode" }) ?? "";
+
+  const handleResolveNuban = async () => {
+    if (!watchedBankCode || !/^\d{10}$/.test(watchedAccount)) return;
+    setServerError(null);
+    try {
+      const resolved = await resolveMutation.mutateAsync({
+        bankCode: watchedBankCode,
+        accountNumber: watchedAccount,
+      });
+      setResolvedName(resolved.accountName);
+    } catch (err) {
+      setResolvedName(null);
+      setServerError(err instanceof Error ? err.message : "Could not resolve NUBAN account.");
+    }
+  };
+
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
+    try {
+      const created = await createBeneficiary.mutateAsync({
+        name: values.alias,
+        bankCode: values.bankCode,
+        accountNumber: values.accountNumber,
+        category: values.relationshipTag,
+      });
+      sileo.success({
+        title: "Beneficiary saved",
+        description: `${created.name} (${created.maskedAccountNumber}) verified and ready for split rules.`,
+      });
+      setResolvedName(null);
+      form.reset();
+      onOpenChange(false);
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Failed to save beneficiary.");
+    }
   });
 
   return (
@@ -59,6 +85,8 @@ export function BeneficiaryFormModal({
         description="External beneficiaries receive automated bank transfers after priority split rules execute. Account numbers are always masked in lists."
       >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {serverError ? <ErrorBanner title="Beneficiary error" message={serverError} /> : null}
+
           <FieldWrapper
             id="ben-alias"
             label="Nickname / Alias"
@@ -80,11 +108,19 @@ export function BeneficiaryFormModal({
             required
           >
             <SelectField id="ben-bank" {...form.register("bankCode")}>
-              {NIGERIAN_BANKS.map((bank) => (
-                <option key={bank.code} value={bank.code}>
-                  {bank.name}
-                </option>
-              ))}
+              {banks.length > 0 ? (
+                banks.map((bank) => (
+                  <option key={bank.code} value={bank.code}>
+                    {bank.name}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="058">Guaranty Trust Bank</option>
+                  <option value="044">Access Bank</option>
+                  <option value="057">Zenith Bank</option>
+                </>
+              )}
             </SelectField>
           </FieldWrapper>
 
@@ -94,14 +130,30 @@ export function BeneficiaryFormModal({
             error={form.formState.errors.accountNumber?.message}
             required
           >
-            <Input
-              id="ben-account"
-              inputMode="numeric"
-              maxLength={10}
-              placeholder="0123456789"
-              hasError={Boolean(form.formState.errors.accountNumber)}
-              {...form.register("accountNumber")}
-            />
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <Input
+                  id="ben-account"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="0123456789"
+                  hasError={Boolean(form.formState.errors.accountNumber)}
+                  {...form.register("accountNumber")}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!/^\d{10}$/.test(watchedAccount) || resolveMutation.isPending}
+                onClick={() => void handleResolveNuban()}
+              >
+                {resolveMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  "Verify"
+                )}
+              </Button>
+            </div>
           </FieldWrapper>
 
           {resolvedName ? (
@@ -129,7 +181,10 @@ export function BeneficiaryFormModal({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting || createBeneficiary.isPending}
+            >
               Save Beneficiary
             </Button>
           </ModalFooter>

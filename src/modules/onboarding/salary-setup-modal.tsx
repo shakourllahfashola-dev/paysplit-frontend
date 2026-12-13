@@ -5,11 +5,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type Resolver } from "react-hook-form";
 import { sileo } from "sileo";
 import { parseMajorToMinor } from "@/lib/money";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
+import { useSalaryAccount, useUpdateSalaryScheduleMutation } from "@/modules/api/onboarding";
 import { salarySetupSchema, type SalarySetupValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
 import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
 import { FieldWrapper, Input } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 export function SalarySetupModal({
   open,
@@ -20,35 +21,43 @@ export function SalarySetupModal({
   onOpenChange: (open: boolean) => void;
   onSaved?: () => void;
 }) {
-  const { salaryAccount, updateSalaryAccount } = useFixtureStore();
+  const { data } = useSalaryAccount();
+  const updateSchedule = useUpdateSalaryScheduleMutation();
+  const [serverError, setServerError] = React.useState<string | null>(null);
+  const account = data?.account;
 
   const form = useForm<SalarySetupValues>({
     resolver: zodResolver(salarySetupSchema) as Resolver<SalarySetupValues>,
-    defaultValues: {
-      expectedSalaryMajor: salaryAccount.expectedSalaryMinor
-        ? String(Math.round(salaryAccount.expectedSalaryMinor / 100))
+    values: {
+      expectedSalaryMajor: account?.expectedSalaryMinor
+        ? String(Math.round(account.expectedSalaryMinor / 100))
         : "850000",
-      expectedPaydayDay: salaryAccount.expectedPaydayDay ?? 25,
-      employerName: salaryAccount.employerName ?? "",
-      autoSplitEnabled: salaryAccount.autoSplitEnabled,
+      expectedPaydayDay: account?.expectedSalaryDay ?? 25,
+      employerName: account?.employerName ?? "",
+      autoSplitEnabled: true,
     },
   });
 
-  const handleSubmit = form.handleSubmit((values) => {
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
     const minor = parseMajorToMinor(values.expectedSalaryMajor);
     if (minor === null) return;
-    updateSalaryAccount({
-      expectedSalaryMinor: minor,
-      expectedPaydayDay: values.expectedPaydayDay,
-      employerName: values.employerName,
-      autoSplitEnabled: values.autoSplitEnabled,
-    });
-    sileo.success({
-      title: "Salary schedule saved",
-      description: "PaySplit will monitor incoming deposits against your expected payday.",
-    });
-    onOpenChange(false);
-    onSaved?.();
+
+    try {
+      await updateSchedule.mutateAsync({
+        employerName: values.employerName,
+        expectedSalaryMinor: minor,
+        expectedSalaryDay: values.expectedPaydayDay,
+      });
+      sileo.success({
+        title: "Salary schedule saved",
+        description: "PaySplit will monitor incoming deposits against your expected payday.",
+      });
+      onOpenChange(false);
+      onSaved?.();
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Failed to save salary schedule.");
+    }
   });
 
   return (
@@ -58,6 +67,8 @@ export function SalarySetupModal({
         description="Expected salary amounts and paydays help forecast your partition bar and detect late payroll."
       >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {serverError ? <ErrorBanner title="Save failed" message={serverError} /> : null}
+
           <FieldWrapper
             id="salary-amount"
             label="Expected monthly salary (NGN)"
@@ -104,22 +115,14 @@ export function SalarySetupModal({
             />
           </FieldWrapper>
 
-          <label className="flex items-start gap-2.5 rounded-xl border border-gray-150 bg-surface-subtle p-3 text-xs text-gray-800 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-700"
-              {...form.register("autoSplitEnabled")}
-            />
-            <span>
-              Automatically run active split rules whenever settled salary enters my Salary Account.
-            </span>
-          </label>
-
           <ModalFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting || updateSchedule.isPending}
+            >
               Save Salary Schedule
             </Button>
           </ModalFooter>

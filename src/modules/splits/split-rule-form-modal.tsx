@@ -5,31 +5,39 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { sileo } from "sileo";
 import { formatMinorToCurrency, parseMajorToMinor, parsePercentToBps } from "@/lib/money";
+import { useBeneficiaries, useWallets } from "@/modules/api/destinations";
+import { useCreateSplitRuleMutation, useUpdateSplitRuleMutation } from "@/modules/api/splits";
 import type { SplitRuleView } from "@/modules/contracts/types";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { splitRuleFormSchema, type SplitRuleFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
 import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
 import { FieldWrapper, Input, SelectField } from "@/ui/primitives/input";
 import { PrioritySlider } from "@/ui/primitives/priority-slider";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 export function SplitRuleFormModal({
   open,
   onOpenChange,
   editingRule,
+  baselineSalaryMinor = 85_000_000,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingRule?: SplitRuleView | null;
+  baselineSalaryMinor?: number;
 }) {
-  const { wallets, beneficiaries, salaryAccount, addRule, updateRule } = useFixtureStore();
+  const { data: wallets = [] } = useWallets();
+  const { data: beneficiaries = [] } = useBeneficiaries();
+  const createRule = useCreateSplitRuleMutation();
+  const updateRule = useUpdateSplitRuleMutation();
+  const [serverError, setServerError] = React.useState<string | null>(null);
 
   const defaultWalletId = wallets[0]?.id ?? "";
   const defaultBenId = beneficiaries[0]?.id ?? "";
 
   const form = useForm<SplitRuleFormValues>({
     resolver: zodResolver(splitRuleFormSchema),
-    defaultValues: {
+    values: {
       name: editingRule?.name ?? "",
       destinationType: editingRule?.destinationType ?? "WALLET",
       destinationId: editingRule?.destinationId ?? defaultWalletId,
@@ -48,62 +56,53 @@ export function SplitRuleFormModal({
   const allocVal = useWatch({ control: form.control, name: "allocationValue" }) ?? "";
   const priorityVal = useWatch({ control: form.control, name: "priority" }) ?? 1;
 
-  React.useEffect(() => {
-    if (!editingRule) {
-      form.setValue("destinationId", destType === "WALLET" ? defaultWalletId : defaultBenId);
-    }
-  }, [defaultBenId, defaultWalletId, destType, editingRule, form]);
-
-  const baselineMinor = salaryAccount.expectedSalaryMinor ?? 85_000_000;
   const previewMinor =
     allocType === "PERCENTAGE"
-      ? Math.floor((baselineMinor * (parsePercentToBps(allocVal) ?? 0)) / 10_000)
+      ? Math.floor((baselineSalaryMinor * (parsePercentToBps(allocVal) ?? 0)) / 10_000)
       : parseMajorToMinor(allocVal) ?? 0;
 
-  const handleSubmit = form.handleSubmit((values) => {
-    const destinationName =
-      values.destinationType === "WALLET"
-        ? wallets.find((w) => w.id === values.destinationId)?.name ?? "Wallet"
-        : (() => {
-            const b = beneficiaries.find((item) => item.id === values.destinationId);
-            return b ? `${b.alias} (${b.accountNumberMasked})` : "Beneficiary";
-          })();
-
-    const bps = values.allocationType === "PERCENTAGE" ? parsePercentToBps(values.allocationValue) : null;
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
+    const bps =
+      values.allocationType === "PERCENTAGE" ? parsePercentToBps(values.allocationValue) : null;
     const fixedMinor =
       values.allocationType === "FIXED" ? parseMajorToMinor(values.allocationValue) : null;
 
-    if (editingRule) {
-      updateRule(editingRule.id, {
-        name: values.name,
-        destinationType: values.destinationType,
-        destinationId: values.destinationId,
-        destinationName,
-        allocationType: values.allocationType,
-        percentageBps: bps,
-        fixedAmountMinor: fixedMinor,
-        priority: values.priority,
-        estimatedAmountMinor: previewMinor,
-      });
-      sileo.success({ title: "Split rule updated", description: `${values.name} saved.` });
-    } else {
-      addRule({
-        id: "",
-        name: values.name,
-        destinationType: values.destinationType,
-        destinationId: values.destinationId,
-        destinationName,
-        allocationType: values.allocationType,
-        percentageBps: bps,
-        fixedAmountMinor: fixedMinor,
-        priority: values.priority,
-        status: "ACTIVE",
-        estimatedAmountMinor: previewMinor,
-      });
-      sileo.success({ title: "Split rule created", description: `${values.name} added at priority #${values.priority}.` });
+    try {
+      if (editingRule) {
+        await updateRule.mutateAsync({
+          ruleId: editingRule.id,
+          payload: {
+            name: values.name,
+            allocationType: values.allocationType,
+            percentageBps: bps,
+            fixedAmountMinor: fixedMinor,
+            priority: values.priority,
+            status: editingRule.status,
+          },
+        });
+        sileo.success({ title: "Split rule updated", description: `${values.name} saved.` });
+      } else {
+        await createRule.mutateAsync({
+          name: values.name,
+          destinationType: values.destinationType,
+          destinationId: values.destinationId,
+          allocationType: values.allocationType,
+          percentageBps: bps,
+          fixedAmountMinor: fixedMinor,
+          priority: values.priority,
+          status: "ACTIVE",
+        });
+        sileo.success({
+          title: "Split rule created",
+          description: `${values.name} added at priority #${values.priority}.`,
+        });
+      }
+      form.reset();
+      onOpenChange(false);
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Could not save split rule.");
     }
-    form.reset();
-    onOpenChange(false);
   });
 
   return (
@@ -113,6 +112,8 @@ export function SplitRuleFormModal({
         description="Rules execute deterministically from Priority #1 upward whenever salary is split."
       >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {serverError ? <ErrorBanner title="Save failed" message={serverError} /> : null}
+
           <FieldWrapper
             id="rule-name"
             label="Rule name"
@@ -129,7 +130,16 @@ export function SplitRuleFormModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FieldWrapper id="rule-dest-type" label="Destination type" required>
-              <SelectField id="rule-dest-type" {...form.register("destinationType")}>
+              <SelectField
+                id="rule-dest-type"
+                disabled={Boolean(editingRule)}
+                value={destType}
+                onChange={(e) => {
+                  const nextType = e.target.value as "WALLET" | "BENEFICIARY";
+                  form.setValue("destinationType", nextType);
+                  form.setValue("destinationId", nextType === "WALLET" ? defaultWalletId : defaultBenId);
+                }}
+              >
                 <option value="WALLET">Internal Wallet</option>
                 <option value="BENEFICIARY">External Beneficiary</option>
               </SelectField>
@@ -141,7 +151,11 @@ export function SplitRuleFormModal({
               error={form.formState.errors.destinationId?.message}
               required
             >
-              <SelectField id="rule-dest-id" {...form.register("destinationId")}>
+              <SelectField
+                id="rule-dest-id"
+                disabled={Boolean(editingRule)}
+                {...form.register("destinationId")}
+              >
                 {destType === "WALLET"
                   ? wallets.map((w) => (
                       <option key={w.id} value={w.id}>
@@ -150,7 +164,7 @@ export function SplitRuleFormModal({
                     ))
                   : beneficiaries.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.alias} ({b.accountNumberMasked})
+                        {b.name} ({b.maskedAccountNumber})
                       </option>
                     ))}
               </SelectField>
@@ -191,7 +205,10 @@ export function SplitRuleFormModal({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting || createRule.isPending || updateRule.isPending}
+            >
               {editingRule ? "Save Rule" : "Create Rule"}
             </Button>
           </ModalFooter>

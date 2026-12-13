@@ -1,16 +1,18 @@
 "use client";
 
+import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Info } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
 import { formatMinorToCurrency, parseMajorToMinor } from "@/lib/money";
+import { useMoveToSalaryMutation } from "@/modules/api/destinations";
 import type { WalletSummaryView } from "@/modules/contracts/types";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { moveToSalarySchema, type MoveToSalaryValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
 import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
 import { FieldWrapper, Input } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 export function MoveToSalaryModal({
   open,
@@ -21,7 +23,8 @@ export function MoveToSalaryModal({
   onOpenChange: (open: boolean) => void;
   wallet: WalletSummaryView;
 }) {
-  const { moveToSalary } = useFixtureStore();
+  const moveMutation = useMoveToSalaryMutation(wallet.id);
+  const [serverError, setServerError] = React.useState<string | null>(null);
 
   const form = useForm<MoveToSalaryValues>({
     resolver: zodResolver(moveToSalarySchema),
@@ -31,7 +34,8 @@ export function MoveToSalaryModal({
     },
   });
 
-  const handleSubmit = form.handleSubmit((values) => {
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
     const minor = parseMajorToMinor(values.amountMajor);
     if (!minor || minor > wallet.balanceMinor) {
       form.setError("amountMajor", {
@@ -39,13 +43,21 @@ export function MoveToSalaryModal({
       });
       return;
     }
-    moveToSalary(wallet.id, minor, values.reason);
-    sileo.success({
-      title: "Moved back to Salary Account",
-      description: `${formatMinorToCurrency(minor)} returned and excluded from auto-splits.`,
-    });
-    form.reset();
-    onOpenChange(false);
+
+    try {
+      await moveMutation.mutateAsync({
+        amountMinor: minor,
+        description: values.reason,
+      });
+      sileo.success({
+        title: "Moved back to Salary Account",
+        description: `${formatMinorToCurrency(minor)} returned and excluded from auto-splits.`,
+      });
+      form.reset();
+      onOpenChange(false);
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Transfer failed.");
+    }
   });
 
   return (
@@ -63,6 +75,8 @@ export function MoveToSalaryModal({
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {serverError ? <ErrorBanner title="Move failed" message={serverError} /> : null}
+
           <FieldWrapper
             id="move-amount"
             label="Amount to move (NGN)"
@@ -95,7 +109,10 @@ export function MoveToSalaryModal({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting || moveMutation.isPending}
+            >
               Move to Salary Account
             </Button>
           </ModalFooter>

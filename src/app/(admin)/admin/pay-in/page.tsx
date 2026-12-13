@@ -6,23 +6,32 @@ import { Coins } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
 import { formatMinorToCurrency, parseMajorToMinor } from "@/lib/money";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
+import {
+  useAdminPayIns,
+  useAdminSimulatePayInMutation,
+  useAdminUsers,
+} from "@/modules/api/admin";
 import { adminTestPayInSchema, type AdminTestPayInValues } from "@/modules/validation/schemas";
 import { Badge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/primitives/card";
 import { FieldWrapper, Input, SelectField } from "@/ui/primitives/input";
-import { EmptyStateCard } from "@/ui/primitives/state-feedback";
+import { EmptyStateCard, ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import { AdminShell } from "@/ui/shells/admin-shell";
 import { PageHeader } from "@/ui/shells/page-header";
 
 export default function AdminTestPayInPage() {
-  const { adminUsers, testPayIns, submitTestPayIn } = useFixtureStore();
-  const eligibleUsers = adminUsers.filter((u) => u.hasActiveDva && !u.frozen);
+  const { data: usersData } = useAdminUsers({ kycStatus: "APPROVED", page: 0, size: 50 });
+  const { data: payInsData, isLoading, error, refetch } = useAdminPayIns(0, 15);
+  const simulatePayIn = useAdminSimulatePayInMutation();
+  const [serverError, setServerError] = React.useState<string | null>(null);
+
+  const eligibleUsers = (usersData?.items ?? []).filter((u) => u.hasSalaryAccount && u.active);
+  const payIns = payInsData?.items ?? [];
 
   const form = useForm<AdminTestPayInValues>({
     resolver: zodResolver(adminTestPayInSchema),
-    defaultValues: {
+    values: {
       userId: eligibleUsers[0]?.id ?? "",
       amountMajor: "850000",
       senderName: "Interswitch Payroll Sandbox",
@@ -31,19 +40,26 @@ export default function AdminTestPayInPage() {
     },
   });
 
-  const handleSubmit = form.handleSubmit((values) => {
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
     const amountMinor = parseMajorToMinor(values.amountMajor);
     if (!amountMinor) return;
-    submitTestPayIn({
-      userId: values.userId,
-      amountMinor,
-      senderName: values.senderName,
-      triggerAutoSplit: values.triggerAutoSplit,
-    });
-    sileo.success({
-      title: "Test pay-in settled",
-      description: `${formatMinorToCurrency(amountMinor)} credited cleanly.`,
-    });
+
+    try {
+      await simulatePayIn.mutateAsync({
+        userId: values.userId,
+        amountMinor,
+        senderName: values.senderName,
+        triggerAutoSplit: values.triggerAutoSplit,
+        notes: values.notes || null,
+      });
+      sileo.success({
+        title: "Test pay-in settled",
+        description: `${formatMinorToCurrency(amountMinor)} credited cleanly.`,
+      });
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Could not execute test pay-in.");
+    }
   });
 
   return (
@@ -60,6 +76,8 @@ export default function AdminTestPayInPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {serverError ? <ErrorBanner title="Pay-in error" message={serverError} /> : null}
+
               <FieldWrapper
                 id="payin-user"
                 label="Verified customer (Active DVA)"
@@ -67,11 +85,15 @@ export default function AdminTestPayInPage() {
                 required
               >
                 <SelectField id="payin-user" {...form.register("userId")}>
-                  {eligibleUsers.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.fullName} ({u.email})
-                    </option>
-                  ))}
+                  {eligibleUsers.length === 0 ? (
+                    <option value="">No eligible DVA customer available</option>
+                  ) : (
+                    eligibleUsers.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.firstName} {u.lastName} ({u.email})
+                      </option>
+                    ))
+                  )}
                 </SelectField>
               </FieldWrapper>
 
@@ -111,7 +133,13 @@ export default function AdminTestPayInPage() {
                 <span>Trigger customer&apos;s automatic split rules immediately after credit</span>
               </label>
 
-              <Button type="submit" size="lg" className="w-full" isLoading={form.formState.isSubmitting}>
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                disabled={eligibleUsers.length === 0}
+                isLoading={form.formState.isSubmitting || simulatePayIn.isPending}
+              >
                 <Coins className="h-4 w-4" aria-hidden="true" />
                 Settle Test Pay-In
               </Button>
@@ -124,7 +152,15 @@ export default function AdminTestPayInPage() {
             <CardTitle>Recent Admin Test Runs</CardTitle>
           </CardHeader>
           <CardContent>
-            {testPayIns.length === 0 ? (
+            {isLoading ? (
+              <LoadingSkeleton rows={3} label="Loading pay-in runs" />
+            ) : error ? (
+              <ErrorBanner
+                title="Could not load pay-ins"
+                message={error instanceof Error ? error.message : "Failed to fetch pay-ins."}
+                onRetry={() => void refetch()}
+              />
+            ) : payIns.length === 0 ? (
               <EmptyStateCard
                 icon={<Coins className="h-5 w-5" aria-hidden="true" />}
                 title="No Admin Test Runs Yet"
@@ -132,20 +168,20 @@ export default function AdminTestPayInPage() {
               />
             ) : (
               <ul className="divide-y divide-gray-100">
-                {testPayIns.map((run) => (
+                {payIns.map((run) => (
                   <li key={run.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
                     <div>
-                      <p className="font-semibold text-black">{run.userName}</p>
+                      <p className="font-semibold text-black">{run.targetCustomerName}</p>
                       <p className="text-[11px] text-gray-600">
                         {run.senderName} • {new Date(run.createdAt).toLocaleString()}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Badge variant={run.status === "SUCCEEDED" ? "success" : "danger"}>
+                      <Badge variant={run.status === "FAILED" ? "danger" : "success"}>
                         {run.status}
                       </Badge>
                       <span className="tabular-money font-bold text-black">
-                        {formatMinorToCurrency(run.amountMinor)}
+                        {formatMinorToCurrency(run.amountMinor, { currency: run.currencyCode })}
                       </span>
                     </div>
                   </li>

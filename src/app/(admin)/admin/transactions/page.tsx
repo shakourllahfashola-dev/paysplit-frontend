@@ -1,13 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { RotateCw, Search } from "lucide-react";
-import { sileo } from "sileo";
+import { Receipt, Search } from "lucide-react";
 import { formatMinorToCurrency } from "@/lib/money";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
+import { useAdminTransactions } from "@/modules/api/admin";
 import { Badge } from "@/ui/primitives/badge";
-import { Button } from "@/ui/primitives/button";
 import { Input, SelectField } from "@/ui/primitives/input";
+import { EmptyStateCard, ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import {
   DataTable,
   DataTableBody,
@@ -20,18 +19,17 @@ import { AdminShell } from "@/ui/shells/admin-shell";
 import { PageHeader } from "@/ui/shells/page-header";
 
 export default function AdminTransactionsPage() {
-  const { transactions } = useFixtureStore();
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState("ALL");
 
-  const filtered = transactions.filter((t) => {
-    if (status !== "ALL" && t.status !== status) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return t.referenceCode.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
-    }
-    return true;
+  const { data, isLoading, error, refetch } = useAdminTransactions({
+    search,
+    status,
+    page: 0,
+    size: 25,
   });
+
+  const transactions = data?.items ?? [];
 
   return (
     <AdminShell>
@@ -42,7 +40,10 @@ export default function AdminTransactionsPage() {
 
       <div className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-100 bg-white p-4 sm:grid-cols-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500"
+            aria-hidden="true"
+          />
           <Input
             aria-label="Search platform transactions"
             value={search}
@@ -59,57 +60,56 @@ export default function AdminTransactionsPage() {
         </SelectField>
       </div>
 
-      <DataTable>
-        <DataTableHead>
-          <DataTableRow>
-            <DataTableHeaderCell>Reference</DataTableHeaderCell>
-            <DataTableHeaderCell>Description</DataTableHeaderCell>
-            <DataTableHeaderCell>Status</DataTableHeaderCell>
-            <DataTableHeaderCell className="text-right">Amount</DataTableHeaderCell>
-            <DataTableHeaderCell className="text-right">Action</DataTableHeaderCell>
-          </DataTableRow>
-        </DataTableHead>
-        <DataTableBody>
-          {filtered.map((tx) => (
-            <DataTableRow key={tx.id}>
-              <DataTableCell className="font-mono text-xs">{tx.referenceCode}</DataTableCell>
-              <DataTableCell className="text-xs font-medium text-black">{tx.description}</DataTableCell>
-              <DataTableCell>
-                <Badge
-                  variant={
-                    tx.status === "COMPLETED" ? "success" : tx.status === "FAILED" ? "danger" : "warning"
-                  }
-                >
-                  {tx.status}
-                </Badge>
-              </DataTableCell>
-              <DataTableCell className="tabular-money text-right font-semibold">
-                {formatMinorToCurrency(tx.amountMinor)}
-              </DataTableCell>
-              <DataTableCell className="text-right">
-                {tx.status === "FAILED" ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      sileo.success({
-                        title: "Transfer queued for retry",
-                        description: `${tx.referenceCode} dispatched to settlement worker.`,
-                      })
+      {isLoading ? (
+        <LoadingSkeleton rows={4} label="Loading platform transactions" />
+      ) : error ? (
+        <ErrorBanner
+          title="Could not load platform ledger"
+          message={error instanceof Error ? error.message : "Transaction query failed."}
+          onRetry={() => void refetch()}
+        />
+      ) : transactions.length === 0 ? (
+        <EmptyStateCard
+          icon={<Receipt className="h-5 w-5" aria-hidden="true" />}
+          title="No transactions found"
+          description="Global platform inflows and split payouts appear here."
+        />
+      ) : (
+        <DataTable>
+          <DataTableHead>
+            <DataTableRow>
+              <DataTableHeaderCell>Reference</DataTableHeaderCell>
+              <DataTableHeaderCell>Customer</DataTableHeaderCell>
+              <DataTableHeaderCell>Description</DataTableHeaderCell>
+              <DataTableHeaderCell>Status</DataTableHeaderCell>
+              <DataTableHeaderCell className="text-right">Amount</DataTableHeaderCell>
+            </DataTableRow>
+          </DataTableHead>
+          <DataTableBody>
+            {transactions.map((tx) => (
+              <DataTableRow key={tx.id}>
+                <DataTableCell className="font-mono text-xs">{tx.referenceCode}</DataTableCell>
+                <DataTableCell className="text-xs">
+                  {tx.customerEmail ?? "Platform"}
+                </DataTableCell>
+                <DataTableCell className="text-xs font-medium text-black">{tx.description}</DataTableCell>
+                <DataTableCell>
+                  <Badge
+                    variant={
+                      tx.status === "COMPLETED" ? "success" : tx.status === "FAILED" ? "danger" : "warning"
                     }
                   >
-                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Retry
-                  </Button>
-                ) : (
-                  <span className="text-xs text-gray-500">—</span>
-                )}
-              </DataTableCell>
-            </DataTableRow>
-          ))}
-        </DataTableBody>
-      </DataTable>
+                    {tx.status}
+                  </Badge>
+                </DataTableCell>
+                <DataTableCell className="tabular-money text-right font-semibold">
+                  {formatMinorToCurrency(tx.amountMinor, { currency: tx.currencyCode })}
+                </DataTableCell>
+              </DataTableRow>
+            ))}
+          </DataTableBody>
+        </DataTable>
+      )}
     </AdminShell>
   );
 }

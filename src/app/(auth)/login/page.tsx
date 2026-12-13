@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
+import { ApiError } from "@/lib/api/problem";
+import { useCustomerLoginMutation } from "@/modules/api/auth";
 import { AuthCardShell } from "@/modules/auth/auth-card-shell";
 import { loginSchema, type LoginFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
@@ -15,6 +17,7 @@ import { ErrorBanner } from "@/ui/primitives/state-feedback";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const loginMutation = useCustomerLoginMutation();
   const [serverError, setServerError] = React.useState<string | null>(null);
 
   const form = useForm<LoginFormValues>({
@@ -26,14 +29,31 @@ function LoginForm() {
     },
   });
 
-  const handleSubmit = form.handleSubmit(async () => {
+  const handleSubmit = form.handleSubmit(async (values) => {
     setServerError(null);
-    sileo.success({
-      title: "Signed in",
-      description: "Redirecting to your PaySplit dashboard.",
-    });
-    const nextPath = searchParams.get("next");
-    router.push(nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/dashboard");
+    try {
+      await loginMutation.mutateAsync({
+        email: values.email,
+        password: values.password,
+        rememberMe: Boolean(values.rememberMe),
+      });
+      sileo.success({
+        title: "Signed in",
+        description: "Welcome back to PaySplit.",
+      });
+      const nextPath = searchParams.get("next");
+      router.push(
+        nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+          ? nextPath
+          : "/dashboard"
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "EMAIL_NOT_VERIFIED") {
+        router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
+        return;
+      }
+      setServerError(err instanceof Error ? err.message : "Invalid email or password.");
+    }
   });
 
   return (
@@ -107,7 +127,12 @@ function LoginForm() {
           </Link>
         </div>
 
-        <Button type="submit" size="lg" className="w-full" isLoading={form.formState.isSubmitting}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          isLoading={form.formState.isSubmitting || loginMutation.isPending}
+        >
           Sign in
         </Button>
       </form>

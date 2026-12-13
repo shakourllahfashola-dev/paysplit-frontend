@@ -6,14 +6,18 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
+import { useResetPasswordMutation } from "@/modules/api/auth";
 import { AuthCardShell } from "@/modules/auth/auth-card-shell";
 import { resetPasswordSchema, type ResetPasswordFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
 import { FieldWrapper, Input } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const resetMutation = useResetPasswordMutation("customer");
+  const [serverError, setServerError] = React.useState<string | null>(null);
 
   const form = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
@@ -25,12 +29,23 @@ function ResetPasswordForm() {
     },
   });
 
-  const handleSubmit = form.handleSubmit(async () => {
-    sileo.success({
-      title: "Password updated",
-      description: "Sign in with your new password.",
-    });
-    router.push("/login");
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
+    try {
+      await resetMutation.mutateAsync({
+        email: values.email,
+        code: values.otp,
+        newPassword: values.newPassword,
+        confirmPassword: values.confirmPassword,
+      });
+      sileo.success({
+        title: "Password updated",
+        description: "Sign in with your new password.",
+      });
+      router.push("/login");
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Failed to reset password.");
+    }
   });
 
   return (
@@ -44,6 +59,8 @@ function ResetPasswordForm() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {serverError ? <ErrorBanner title="Reset failed" message={serverError} /> : null}
+
         <FieldWrapper
           id="reset-email"
           label="Email address"
@@ -105,7 +122,12 @@ function ResetPasswordForm() {
           />
         </FieldWrapper>
 
-        <Button type="submit" size="lg" className="w-full" isLoading={form.formState.isSubmitting}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          isLoading={form.formState.isSubmitting || resetMutation.isPending}
+        >
           Update Password
         </Button>
       </form>

@@ -5,24 +5,26 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Wallet } from "lucide-react";
 import { formatMinorToCurrency } from "@/lib/money";
+import { useBeneficiaries, useWallets } from "@/modules/api/destinations";
+import type { UserProfileView } from "@/modules/contracts/types";
 import { KycLockedState } from "@/modules/destinations/kyc-locked-state";
 import { WalletFormModal } from "@/modules/destinations/wallet-form-modal";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
 import { Badge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/primitives/card";
-import { EmptyStateCard } from "@/ui/primitives/state-feedback";
+import { EmptyStateCard, ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import { Tabs } from "@/ui/primitives/tabs";
 import { CustomerShell } from "@/ui/shells/customer-shell";
 import { PageHeader } from "@/ui/shells/page-header";
 
-export default function WalletsPage() {
+function WalletsContent({ user }: { user: UserProfileView }) {
   const router = useRouter();
-  const { user, wallets, beneficiaries } = useFixtureStore();
+  const { data: wallets = [], isLoading, error, refetch } = useWallets();
+  const { data: beneficiaries = [] } = useBeneficiaries();
   const [modalOpen, setModalOpen] = React.useState(false);
 
   return (
-    <CustomerShell>
+    <>
       <PageHeader
         title="Destinations"
         subtitle="Manage internal savings Wallets and NUBAN-verified external Beneficiaries."
@@ -49,6 +51,14 @@ export default function WalletsPage() {
 
       {user.kycStatus !== "APPROVED" ? (
         <KycLockedState />
+      ) : isLoading ? (
+        <LoadingSkeleton rows={3} label="Loading wallets" />
+      ) : error ? (
+        <ErrorBanner
+          title="Could not load wallets"
+          message={error instanceof Error ? error.message : "Failed to fetch wallets."}
+          onRetry={() => void refetch()}
+        />
       ) : wallets.length === 0 ? (
         <EmptyStateCard
           icon={<Wallet className="h-5 w-5" aria-hidden="true" />}
@@ -62,55 +72,53 @@ export default function WalletsPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {wallets.map((wallet) => {
-            const pct = wallet.targetAmountMinor
-              ? Math.min(100, Math.round((wallet.balanceMinor / wallet.targetAmountMinor) * 100))
-              : null;
+          {wallets.map((wallet) => (
+            <Card key={wallet.id} className="flex flex-col justify-between">
+              <CardHeader>
+                <Badge variant="brand">{wallet.category}</Badge>
+                <CardTitle className="mt-2 text-base">{wallet.name}</CardTitle>
+              </CardHeader>
 
-            return (
-              <Card key={wallet.id} className="flex flex-col justify-between">
-                <CardHeader className="flex flex-row items-start justify-between gap-2">
-                  <div>
-                    <Badge variant="brand">{wallet.category}</Badge>
-                    <CardTitle className="mt-2 text-base">{wallet.name}</CardTitle>
-                  </div>
-                  {wallet.archived ? <Badge variant="neutral">Archived</Badge> : null}
-                </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <p className="text-xs text-gray-600">Current Balance</p>
+                  <p className="tabular-money mt-0.5 text-2xl font-bold text-black">
+                    {formatMinorToCurrency(wallet.balanceMinor, { currency: wallet.currencyCode })}
+                  </p>
+                </div>
 
-                <CardContent className="space-y-4">
-                  <div>
-                    <p className="text-xs text-gray-600">Current Balance</p>
-                    <p className="tabular-money mt-0.5 text-2xl font-bold text-black">
-                      {formatMinorToCurrency(wallet.balanceMinor, { currency: wallet.currencyCode })}
+                {wallet.progressPercent !== null && wallet.targetAmountMinor ? (
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-[11px] text-gray-700">
+                      <span>Goal progress</span>
+                      <span className="font-semibold text-black">{wallet.progressPercent}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                      <div
+                        className="h-full rounded-full bg-brand-500"
+                        style={{ width: `${Math.min(100, wallet.progressPercent)}%` }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-gray-600">
+                      Target: {formatMinorToCurrency(wallet.targetAmountMinor)}
                     </p>
                   </div>
+                ) : null}
 
-                  {pct !== null && wallet.targetAmountMinor ? (
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-[11px] text-gray-700">
-                        <span>Goal progress</span>
-                        <span className="font-semibold text-black">{pct}%</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
-                        <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
-                      </div>
-                      <p className="text-[11px] text-gray-600">
-                        Target: {formatMinorToCurrency(wallet.targetAmountMinor)}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  <Button variant="outline" size="sm" className="w-full" asChild>
-                    <Link href={`/wallets/${wallet.id}`}>Manage Wallet</Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            );
-          })}
+                <Button variant="outline" size="sm" className="w-full" asChild>
+                  <Link href={`/wallets/${wallet.id}`}>Manage Wallet</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       )}
 
       <WalletFormModal open={modalOpen} onOpenChange={setModalOpen} />
-    </CustomerShell>
+    </>
   );
+}
+
+export default function WalletsPage() {
+  return <CustomerShell>{(user) => <WalletsContent user={user} />}</CustomerShell>;
 }

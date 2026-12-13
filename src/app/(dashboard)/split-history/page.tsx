@@ -4,19 +4,19 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, GitFork } from "lucide-react";
 import { formatMinorToCurrency } from "@/lib/money";
-import type { SplitExecutionSummaryView } from "@/modules/contracts/types";
-import { useFixtureStore } from "@/modules/preview/fixture-store";
+import { useSplitHistory } from "@/modules/api/splits";
 import { SplitExecutionDetailModal } from "@/modules/splits/split-execution-detail-modal";
 import { Badge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
 import { Card, CardContent } from "@/ui/primitives/card";
-import { EmptyStateCard } from "@/ui/primitives/state-feedback";
+import { EmptyStateCard, ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import { CustomerShell } from "@/ui/shells/customer-shell";
 import { PageHeader } from "@/ui/shells/page-header";
 
 export default function SplitHistoryPage() {
-  const { executions } = useFixtureStore();
-  const [selected, setSelected] = React.useState<SplitExecutionSummaryView | null>(null);
+  const { data, isLoading, error, refetch } = useSplitHistory(0, 20);
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const executions = data?.items ?? [];
 
   return (
     <CustomerShell>
@@ -36,7 +36,15 @@ export default function SplitHistoryPage() {
         }
       />
 
-      {executions.length === 0 ? (
+      {isLoading ? (
+        <LoadingSkeleton rows={4} label="Loading split execution history" />
+      ) : error ? (
+        <ErrorBanner
+          title="Could not load split history"
+          message={error instanceof Error ? error.message : "Failed to fetch split executions."}
+          onRetry={() => void refetch()}
+        />
+      ) : executions.length === 0 ? (
         <EmptyStateCard
           icon={<GitFork className="h-5 w-5" aria-hidden="true" />}
           title="No split runs yet"
@@ -50,7 +58,9 @@ export default function SplitHistoryPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-semibold text-black">
-                      {exec.triggerType === "AUTO_DEPOSIT" ? "Automatic Deposit Split" : "Manual Run Now"}
+                      {exec.triggerType === "AUTO_DEPOSIT"
+                        ? "Automatic Deposit Split"
+                        : "Manual Run Now"}
                     </h2>
                     <Badge
                       variant={
@@ -65,20 +75,31 @@ export default function SplitHistoryPage() {
                     </Badge>
                   </div>
                   <p className="mt-1 text-xs text-gray-600">
-                    {new Date(exec.createdAt).toLocaleString()} • {exec.items.length} evaluated rules
+                    {new Date(exec.startedAt).toLocaleString()} • {exec.itemCount} evaluated rules
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end">
-                  <div className="text-left sm:text-right text-xs">
+                  <div className="text-left text-xs sm:text-right">
                     <p className="tabular-money font-bold text-black">
-                      {formatMinorToCurrency(exec.totalAllocatedMinor)} allocated
+                      {formatMinorToCurrency(exec.totalAllocatedMinor, {
+                        currency: exec.currencyCode,
+                      })}{" "}
+                      allocated
                     </p>
                     <p className="tabular-money text-gray-600">
-                      Remainder: {formatMinorToCurrency(exec.remainderMinor)}
+                      Remainder:{" "}
+                      {formatMinorToCurrency(exec.remainderMinor, {
+                        currency: exec.currencyCode,
+                      })}
                     </p>
                   </div>
-                  <Button type="button" size="sm" variant="outline" onClick={() => setSelected(exec)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectedId(exec.id)}
+                  >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     Inspect
                   </Button>
@@ -90,10 +111,10 @@ export default function SplitHistoryPage() {
       )}
 
       <SplitExecutionDetailModal
-        execution={selected}
-        open={Boolean(selected)}
+        executionId={selectedId}
+        open={Boolean(selectedId)}
         onOpenChange={(open) => {
-          if (!open) setSelected(null);
+          if (!open) setSelectedId(null);
         }}
       />
     </CustomerShell>
