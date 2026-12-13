@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "api:types": "openapi-typescript ${OPENAPI_URL:-http://localhost:8080/v3/api-docs} -o src/lib/api/schema.d.ts"
+    "api:types": "openapi-typescript ${OPENAPI_URL:-http://localhost:8080/openapi.yaml} -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.0",
