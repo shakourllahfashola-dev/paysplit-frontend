@@ -92,7 +92,7 @@ export default function BeneficiaryDetailPage() {
                 <p className="text-sm font-semibold text-black">{ben.bankName}</p>
                 <p className="font-mono text-gray-800">{ben.maskedAccountNumber}</p>
                 <p className="text-gray-700">{ben.accountName}</p>
-                <p className="text-gray-600">Category: {ben.category}</p>
+                <p className="text-gray-700">Category: {ben.category}</p>
               </CardContent>
             </Card>
 
@@ -102,7 +102,7 @@ export default function BeneficiaryDetailPage() {
               </CardHeader>
               <CardContent>
                 {payouts.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-gray-600">
+                  <p className="py-8 text-center text-xs text-gray-700">
                     No payouts sent to {ben.name} yet.
                   </p>
                 ) : (
@@ -111,13 +111,13 @@ export default function BeneficiaryDetailPage() {
                       <li key={tx.id} className="flex items-center justify-between py-3 text-xs">
                         <div>
                           <p className="font-semibold text-black">{tx.description}</p>
-                          <p className="text-[11px] text-gray-600">{tx.referenceCode}</p>
+                          <p className="text-[11px] text-gray-700">{tx.referenceCode}</p>
                         </div>
                         <div className="text-right">
                           <p className="tabular-money font-semibold text-black">
                             {formatMinorToCurrency(tx.amountMinor, { currency: tx.currencyCode })}
                           </p>
-                          <p className="text-[11px] text-gray-600">{tx.status}</p>
+                          <p className="text-[11px] text-gray-700">{tx.status}</p>
                         </div>
                       </li>
                     ))}

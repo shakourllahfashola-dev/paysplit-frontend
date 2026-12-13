@@ -106,7 +106,7 @@ export default function AdminLoginPage() {
           </Button>
         </form>
 
-        <p className="mt-6 border-t border-gray-100 pt-4 text-center text-xs text-gray-600">
+        <p className="mt-6 border-t border-gray-100 pt-4 text-center text-xs text-gray-700">
           Looking for your personal account?{" "}
           <Link href="/login" className="font-medium text-brand-700 hover:underline">
             Customer Sign In

@@ -122,7 +122,7 @@ export function TopNav({
 
           <Link
             href={profileHref}
-            aria-label={`Account profile (${userName})`}
+            aria-label={`${userName} account settings`}
             className="inline-flex h-9 items-center gap-2 rounded-xl border border-gray-150 bg-white px-2.5 text-xs font-medium text-gray-850 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-600"
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-50 text-brand-700">

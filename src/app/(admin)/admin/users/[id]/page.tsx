@@ -122,11 +122,11 @@ export default function AdminUserDetailPage() {
                 </Badge>
               </CardHeader>
               <CardContent className="space-y-2.5 text-xs">
-                <p><span className="text-gray-600">Country:</span> <strong className="text-black">{detail.user.countryCode ?? "—"}</strong></p>
-                <p><span className="text-gray-600">Salary Account Status:</span> <strong className="text-black">{detail.salaryAccount?.status ?? "NOT PROVISIONED"}</strong></p>
-                <p><span className="text-gray-600">Salary Balance:</span> <strong className="tabular-money text-black">{formatMinorToCurrency(detail.salaryBalanceMinor)}</strong></p>
-                <p><span className="text-gray-600">KYC Status:</span> <strong className="text-black">{detail.user.kycStatus}</strong></p>
-                <p><span className="text-gray-600">Wallets / Beneficiaries:</span> <strong className="text-black">{detail.wallets.length} / {detail.beneficiaries.length}</strong></p>
+                <p><span className="text-gray-700">Country:</span> <strong className="text-black">{detail.user.countryCode ?? "—"}</strong></p>
+                <p><span className="text-gray-700">Salary Account Status:</span> <strong className="text-black">{detail.salaryAccount?.status ?? "NOT PROVISIONED"}</strong></p>
+                <p><span className="text-gray-700">Salary Balance:</span> <strong className="tabular-money text-black">{formatMinorToCurrency(detail.salaryBalanceMinor)}</strong></p>
+                <p><span className="text-gray-700">KYC Status:</span> <strong className="text-black">{detail.user.kycStatus}</strong></p>
+                <p><span className="text-gray-700">Wallets / Beneficiaries:</span> <strong className="text-black">{detail.wallets.length} / {detail.beneficiaries.length}</strong></p>
               </CardContent>
             </Card>
 

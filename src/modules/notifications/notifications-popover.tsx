@@ -72,12 +72,12 @@ export function NotificationsPopover() {
                 Mark all read
               </button>
             ) : (
-              <span className="text-[11px] text-gray-500">All caught up</span>
+              <span className="text-[11px] text-gray-700">All caught up</span>
             )}
           </div>
 
           {notifications.length === 0 ? (
-            <p className="py-6 text-center text-xs text-gray-600">No notifications yet.</p>
+            <p className="py-6 text-center text-xs text-gray-700">No notifications yet.</p>
           ) : (
             <ul className="max-h-72 space-y-1.5 overflow-y-auto">
               {notifications.map((item) => (

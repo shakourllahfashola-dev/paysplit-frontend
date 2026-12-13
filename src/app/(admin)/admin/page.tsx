@@ -58,7 +58,7 @@ export default function AdminOverviewPage() {
                 <p className="tabular-money mt-2 text-2xl font-bold text-black">
                   {formatMinorToCurrency(overview.totalSalaryPaidMinor)}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-600">{overview.totalUsers} registered customer(s)</p>
+                <p className="mt-1 text-[11px] text-gray-700">{overview.totalUsers} registered customer(s)</p>
               </CardContent>
             </Card>
 
@@ -68,7 +68,7 @@ export default function AdminOverviewPage() {
                 <p className="tabular-money mt-2 text-2xl font-bold text-warning-text">
                   {overview.pendingVerificationUsers}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-600">{overview.verifiedUsers} KYC approved</p>
+                <p className="mt-1 text-[11px] text-gray-700">{overview.verifiedUsers} KYC approved</p>
               </CardContent>
             </Card>
 
@@ -78,7 +78,7 @@ export default function AdminOverviewPage() {
                 <p className="tabular-money mt-2 text-2xl font-bold text-danger-text">
                   {overview.failedTransfersCount}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-600">
+                <p className="mt-1 text-[11px] text-gray-700">
                   {overview.pendingTransfersCount} transfer(s) in flight
                 </p>
               </CardContent>
@@ -90,7 +90,7 @@ export default function AdminOverviewPage() {
                 <p className="tabular-money mt-2 text-2xl font-bold text-black">
                   {formatMinorToCurrency(overview.totalVolumeProcessedMinor)}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-600">
+                <p className="mt-1 text-[11px] text-gray-700">
                   {overview.failedWebhooksCount} failed webhook(s)
                 </p>
               </CardContent>
@@ -109,7 +109,7 @@ export default function AdminOverviewPage() {
             </CardHeader>
             <CardContent>
               {pendingKyc.length === 0 ? (
-                <p className="py-6 text-center text-xs text-gray-600">All recent customer KYC reviews are clear.</p>
+                <p className="py-6 text-center text-xs text-gray-700">All recent customer KYC reviews are clear.</p>
               ) : (
                 <ul className="divide-y divide-gray-100">
                   {pendingKyc.map((u) => (
@@ -118,7 +118,7 @@ export default function AdminOverviewPage() {
                         <p className="font-semibold text-black">
                           {u.firstName} {u.lastName}
                         </p>
-                        <p className="text-gray-600">
+                        <p className="text-gray-700">
                           {u.email} • {u.countryCode ?? "—"}
                         </p>
                       </div>

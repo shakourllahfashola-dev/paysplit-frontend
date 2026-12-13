@@ -133,7 +133,7 @@ export function CashFlowChart({
                         x={x + barW / 2}
                         y={176}
                         textAnchor="middle"
-                        className="fill-gray-600 text-[10px] font-medium"
+                        className="fill-gray-700 text-[10px] font-medium"
                       >
                         {pt.month}
                       </text>

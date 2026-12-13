@@ -59,7 +59,7 @@ export function RunNowModal({
 
             <div className="grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-surface-subtle p-3.5 text-xs">
               <div>
-                <p className="text-gray-600">Splittable Salary Balance</p>
+                <p className="text-gray-700">Splittable Salary Balance</p>
                 <p className="tabular-money mt-0.5 text-base font-bold text-black">
                   {formatMinorToCurrency(preview.splittableAvailableMinor, {
                     currency: preview.currencyCode,
@@ -67,7 +67,7 @@ export function RunNowModal({
                 </p>
               </div>
               <div>
-                <p className="text-gray-600">Projected Remainder</p>
+                <p className="text-gray-700">Projected Remainder</p>
                 <p className="tabular-money mt-0.5 text-base font-bold text-brand-700">
                   {formatMinorToCurrency(preview.projectedRemainderMinor, {
                     currency: preview.currencyCode,
@@ -107,7 +107,7 @@ export function RunNowModal({
                         {item.destinationType === "WALLET" ? "Wallet" : "Beneficiary"}
                       </Badge>
                     </div>
-                    <p className="mt-0.5 truncate text-[11px] text-gray-600">{item.destinationName}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-gray-700">{item.destinationName}</p>
                   </div>
                   <div className="text-right">
                     <p className="tabular-money font-semibold text-black">

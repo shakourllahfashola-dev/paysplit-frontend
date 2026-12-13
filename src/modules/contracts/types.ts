@@ -244,7 +244,7 @@ export interface RunNowPreviewResponse {
 export interface SplitExecutionSummaryView {
   id: string;
   salaryDepositId: string;
-  triggerType: "AUTO_DEPOSIT" | "MANUAL_RUN_NOW";
+  triggerType: "AUTOMATIC_PAYIN" | "MANUAL_RUN_NOW";
   baseSalaryMinor: number;
   availableBeforeMinor: number;
   totalAllocatedMinor: number;

@@ -42,7 +42,7 @@ export default function AdminUsersPage() {
       <div className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-100 bg-white p-4 sm:grid-cols-2">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-700"
             aria-hidden="true"
           />
           <Input
@@ -101,7 +101,7 @@ export default function AdminUsersPage() {
                       <p className="font-semibold text-black">
                         {u.firstName} {u.lastName}
                       </p>
-                      <p className="text-[11px] text-gray-600">{u.email}</p>
+                      <p className="text-[11px] text-gray-700">{u.email}</p>
                     </DataTableCell>
                     <DataTableCell>{u.countryCode ?? "—"}</DataTableCell>
                     <DataTableCell>
@@ -146,7 +146,7 @@ export default function AdminUsersPage() {
                     <p className="font-semibold text-black">
                       {u.firstName} {u.lastName}
                     </p>
-                    <p className="text-gray-600">{u.email}</p>
+                    <p className="text-gray-700">{u.email}</p>
                   </div>
                   <Badge variant={u.kycStatus === "APPROVED" ? "success" : "warning"}>
                     {u.kycStatus}

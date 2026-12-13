@@ -51,24 +51,24 @@ export function TransactionReceiptModal({
 
           <dl className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white text-xs">
             <div className="flex justify-between gap-4 px-4 py-2.5">
-              <dt className="text-gray-600">Description</dt>
+              <dt className="text-gray-700">Description</dt>
               <dd className="text-right font-medium text-black">{transaction.description}</dd>
             </div>
             <div className="flex justify-between gap-4 px-4 py-2.5">
-              <dt className="text-gray-600">Destination</dt>
+              <dt className="text-gray-700">Destination</dt>
               <dd className="text-right font-medium text-black">
                 {transaction.destinationName ?? "Salary Account"}
               </dd>
             </div>
             <div className="flex justify-between gap-4 px-4 py-2.5">
-              <dt className="text-gray-600">Timestamp</dt>
+              <dt className="text-gray-700">Timestamp</dt>
               <dd className="text-right font-medium text-black">
                 {new Date(transaction.createdAt).toLocaleString()}
               </dd>
             </div>
             {transaction.providerReference ? (
               <div className="flex justify-between gap-4 px-4 py-2.5">
-                <dt className="text-gray-600">Provider Reference</dt>
+                <dt className="text-gray-700">Provider Reference</dt>
                 <dd className="font-mono text-gray-850">{transaction.providerReference}</dd>
               </div>
             ) : null}

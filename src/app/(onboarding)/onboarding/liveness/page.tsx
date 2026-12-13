@@ -81,7 +81,7 @@ export default function OnboardingLivenessPage() {
         <p className="mt-4 text-sm font-medium text-black">
           {captured ? "Liveness check completed" : "Position face centered in camera view"}
         </p>
-        <p className="mt-1 max-w-sm text-xs text-gray-600">
+        <p className="mt-1 max-w-sm text-xs text-gray-700">
           {captured
             ? "Face match passed verification. Configure expected payday details to enable split previews."
             : "We match a real-time selfie frame against your verified government record."}

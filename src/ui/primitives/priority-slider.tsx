@@ -52,7 +52,7 @@ export function PrioritySlider({
         )}
       />
 
-      <div className="flex items-center justify-between text-[11px] text-gray-600">
+      <div className="flex items-center justify-between text-[11px] text-gray-700">
         <span>1 (Highest)</span>
         <span>5 (Standard)</span>
         <span>10 (Lowest)</span>

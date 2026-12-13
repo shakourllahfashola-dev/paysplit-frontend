@@ -168,7 +168,7 @@ export default function RegisterPage() {
               ) : (
                 <Circle className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
               )}
-              <span className={check.ok ? "font-medium text-success-text" : "text-gray-600"}>
+              <span className={check.ok ? "font-medium text-success-text" : "text-gray-700"}>
                 {check.label}
               </span>
             </li>

@@ -192,7 +192,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                     {item.done ? (
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-success-text" aria-hidden="true" />
                     ) : (
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-hidden="true" />
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-gray-700" aria-hidden="true" />
                     )}
                   </Link>
                 ))}
@@ -210,7 +210,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                     currency: summary.currencyCode,
                   })}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-600">
+                <p className="mt-1 text-[11px] text-gray-700">
                   Splittable: {formatMinorToCurrency(summary.splittableAvailableMinor)}
                 </p>
               </CardContent>
@@ -224,7 +224,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                     currency: summary.currencyCode,
                   })}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-600">
+                <p className="mt-1 text-[11px] text-gray-700">
                   {summary.topWallets.length} active reserve wallet(s)
                 </p>
               </CardContent>
@@ -238,7 +238,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                     currency: summary.currencyCode,
                   })}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-600">
+                <p className="mt-1 text-[11px] text-gray-700">
                   Projected rules: {formatMinorToCurrency(projectedBenMinor)} / pay
                 </p>
               </CardContent>
@@ -256,7 +256,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                     ? `${salaryAccount.expectedSalaryDay}th of month`
                     : "Not configured"}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-600">
+                <p className="mt-1 text-[11px] text-gray-700">
                   Est. {formatMinorToCurrency(salaryAccount?.expectedSalaryMinor ?? 0)}
                 </p>
               </CardContent>
@@ -295,7 +295,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                 <CardContent className="space-y-2.5 text-xs">
                   {salaryAccount ? (
                     <>
-                      <p className="text-gray-600">{salaryAccount.bankName}</p>
+                      <p className="text-gray-700">{salaryAccount.bankName}</p>
                       <div className="flex items-center justify-between rounded-xl border border-gray-150 bg-surface-subtle px-3 py-2">
                         <span className="font-mono text-base font-bold text-black">
                           {salaryAccount.accountNumber}
@@ -310,10 +310,10 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                           Copy
                         </Button>
                       </div>
-                      <p className="text-[11px] text-gray-600">{salaryAccount.accountName}</p>
+                      <p className="text-[11px] text-gray-700">{salaryAccount.accountName}</p>
                     </>
                   ) : (
-                    <p className="text-gray-600">
+                    <p className="text-gray-700">
                       Complete KYC verification to provision your dedicated salary account.
                     </p>
                   )}
@@ -353,7 +353,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                       >
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-black">{tx.description}</p>
-                          <p className="mt-0.5 text-[11px] text-gray-600">
+                          <p className="mt-0.5 text-[11px] text-gray-700">
                             {tx.category} • {tx.referenceCode}
                           </p>
                         </div>
@@ -366,7 +366,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                             {isInflow ? "+" : "-"}
                             {formatMinorToCurrency(tx.amountMinor, { currency: tx.currencyCode })}
                           </p>
-                          <p className="mt-0.5 text-[11px] text-gray-600">{tx.status}</p>
+                          <p className="mt-0.5 text-[11px] text-gray-700">{tx.status}</p>
                         </div>
                       </li>
                     );

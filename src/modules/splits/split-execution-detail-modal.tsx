@@ -42,7 +42,7 @@ export function SplitExecutionDetailModal({
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-gray-100 bg-surface-subtle p-3 text-xs">
               <div>
-                <p className="text-gray-600">Base Salary</p>
+                <p className="text-gray-700">Base Salary</p>
                 <p className="tabular-money font-bold text-black">
                   {formatMinorToCurrency(execution.baseSalaryMinor, {
                     currency: execution.currencyCode,
@@ -50,7 +50,7 @@ export function SplitExecutionDetailModal({
                 </p>
               </div>
               <div>
-                <p className="text-gray-600">Allocated</p>
+                <p className="text-gray-700">Allocated</p>
                 <p className="tabular-money font-bold text-brand-700">
                   {formatMinorToCurrency(execution.totalAllocatedMinor, {
                     currency: execution.currencyCode,
@@ -58,7 +58,7 @@ export function SplitExecutionDetailModal({
                 </p>
               </div>
               <div>
-                <p className="text-gray-600">Remainder</p>
+                <p className="text-gray-700">Remainder</p>
                 <p className="tabular-money font-bold text-black">
                   {formatMinorToCurrency(execution.remainderMinor, {
                     currency: execution.currencyCode,
@@ -90,7 +90,7 @@ export function SplitExecutionDetailModal({
                         {item.status.replaceAll("_", " ")}
                       </Badge>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-gray-600">{item.destinationSubtitle}</p>
+                    <p className="mt-0.5 text-[11px] text-gray-700">{item.destinationSubtitle}</p>
                     {item.skipOrFailureReason ? (
                       <p className="mt-1 text-[11px] text-danger-text">{item.skipOrFailureReason}</p>
                     ) : null}

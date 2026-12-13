@@ -67,7 +67,7 @@ export function KycFlowShell({
                           "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
                           isCompleted && "bg-black text-white",
                           isActive && "bg-brand-500 text-white",
-                          !isCompleted && !isActive && "border border-gray-300 bg-white text-gray-500"
+                          !isCompleted && !isActive && "border border-gray-300 bg-white text-gray-700"
                         )}
                       >
                         <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
@@ -101,7 +101,7 @@ export function KycFlowShell({
                     Previous
                   </Link>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-gray-500">
+                  <span className="inline-flex items-center gap-1 text-gray-700">
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     Previous
                   </span>

@@ -87,7 +87,7 @@ function BeneficiariesContent({ user }: { user: UserProfileView }) {
                 <div className="rounded-xl bg-surface-subtle p-3">
                   <p className="font-semibold text-black">{ben.bankName}</p>
                   <p className="mt-0.5 font-mono text-gray-800">{ben.maskedAccountNumber}</p>
-                  <p className="mt-0.5 text-[11px] text-gray-600">{ben.accountName}</p>
+                  <p className="mt-0.5 text-[11px] text-gray-700">{ben.accountName}</p>
                 </div>
                 <Button variant="outline" size="sm" className="w-full" asChild>
                   <Link href={`/beneficiaries/${ben.id}`}>View Details</Link>

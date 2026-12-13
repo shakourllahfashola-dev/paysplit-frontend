@@ -93,7 +93,7 @@ export function SalaryPartitionDonut({
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="tabular-money text-2xl font-bold text-black">{allocatedPct}%</span>
-            <span className="text-[11px] font-medium text-gray-600">
+            <span className="text-[11px] font-medium text-gray-700">
               {hasConfirmed ? "Allocated" : "Planned"}
             </span>
           </div>
