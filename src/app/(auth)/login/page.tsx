@@ -1,0 +1,124 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { sileo } from "sileo";
+import { AuthCardShell } from "@/modules/auth/auth-card-shell";
+import { loginSchema, type LoginFormValues } from "@/modules/validation/schemas";
+import { Button } from "@/ui/primitives/button";
+import { FieldWrapper, Input } from "@/ui/primitives/input";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
+
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [serverError, setServerError] = React.useState<string | null>(null);
+
+  const form = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: searchParams.get("email") ?? "",
+      password: "",
+      rememberMe: false,
+    },
+  });
+
+  const handleSubmit = form.handleSubmit(async () => {
+    setServerError(null);
+    sileo.success({
+      title: "Signed in",
+      description: "Redirecting to your PaySplit dashboard.",
+    });
+    const nextPath = searchParams.get("next");
+    router.push(nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/dashboard");
+  });
+
+  return (
+    <AuthCardShell
+      title="Welcome back"
+      subtitle="Sign in to manage your salary account, wallets, beneficiaries, and split rules."
+      footer={
+        <div className="space-y-2">
+          <p>
+            New to PaySplit?{" "}
+            <Link href="/register" className="font-semibold text-brand-700 hover:underline">
+              Create an account
+            </Link>
+          </p>
+          <p className="text-[11px] text-gray-600">
+            Operations team?{" "}
+            <Link href="/admin/login" className="font-medium text-gray-800 hover:underline">
+              Open Admin Portal
+            </Link>
+          </p>
+        </div>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {serverError ? <ErrorBanner title="Sign in failed" message={serverError} /> : null}
+
+        <FieldWrapper
+          id="login-email"
+          label="Email address"
+          error={form.formState.errors.email?.message}
+          required
+        >
+          <Input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            placeholder="adaeze@company.ng"
+            hasError={Boolean(form.formState.errors.email)}
+            {...form.register("email")}
+          />
+        </FieldWrapper>
+
+        <FieldWrapper
+          id="login-password"
+          label="Password"
+          error={form.formState.errors.password?.message}
+          required
+        >
+          <Input
+            id="login-password"
+            type="password"
+            autoComplete="current-password"
+            allowPasswordToggle
+            placeholder="Enter your password"
+            hasError={Boolean(form.formState.errors.password)}
+            {...form.register("password")}
+          />
+        </FieldWrapper>
+
+        <div className="flex items-center justify-between text-xs">
+          <label className="inline-flex items-center gap-2 text-gray-700 cursor-pointer">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-gray-300 text-brand-700 focus:ring-brand-500"
+              {...form.register("rememberMe")}
+            />
+            Keep me signed in (30d)
+          </label>
+          <Link href="/forgot-password" className="font-medium text-brand-700 hover:underline">
+            Forgot password?
+          </Link>
+        </div>
+
+        <Button type="submit" size="lg" className="w-full" isLoading={form.formState.isSubmitting}>
+          Sign in
+        </Button>
+      </form>
+    </AuthCardShell>
+  );
+}
+
+export default function CustomerLoginPage() {
+  return (
+    <React.Suspense fallback={<div className="min-h-screen bg-[#020508]" />}>
+      <LoginForm />
+    </React.Suspense>
+  );
+}
