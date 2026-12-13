@@ -1,0 +1,28 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build outputs
+/.next/
+/out/
+next-env.d.ts
+
+# Testing
+/coverage
+/playwright-report
+/test-results
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+*.tsbuildinfo
+
+# Local-only notes & credentials (never commit)
+PROJECT_BOUNDARIES.md
+docs/REFERENCE_ANALYSIS.md
+git-cred.txt
