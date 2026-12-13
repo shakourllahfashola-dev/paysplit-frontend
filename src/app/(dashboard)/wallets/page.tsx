@@ -81,7 +81,7 @@ function WalletsContent({ user }: { user: UserProfileView }) {
 
               <CardContent className="space-y-4">
                 <div>
-                  <p className="text-xs text-gray-600">Current Balance</p>
+                  <p className="text-xs text-gray-700">Current Balance</p>
                   <p className="tabular-money mt-0.5 text-2xl font-bold text-black">
                     {formatMinorToCurrency(wallet.balanceMinor, { currency: wallet.currencyCode })}
                   </p>
@@ -99,7 +99,7 @@ function WalletsContent({ user }: { user: UserProfileView }) {
                         style={{ width: `${Math.min(100, wallet.progressPercent)}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-gray-600">
+                    <p className="text-[11px] text-gray-700">
                       Target: {formatMinorToCurrency(wallet.targetAmountMinor)}
                     </p>
                   </div>

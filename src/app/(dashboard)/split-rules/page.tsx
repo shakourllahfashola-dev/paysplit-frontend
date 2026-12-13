@@ -149,7 +149,7 @@ function SplitRulesContent({ user }: { user: UserProfileView }) {
                             ? formatBpsToPercent(rule.percentageBps)
                             : formatMinorToCurrency(rule.fixedAmountMinor ?? 0)}
                         </p>
-                        <p className="tabular-money text-[11px] text-gray-600">
+                        <p className="tabular-money text-[11px] text-gray-700">
                           Est. {formatMinorToCurrency(rule.projectedAmountMinor)} / pay
                         </p>
                       </div>

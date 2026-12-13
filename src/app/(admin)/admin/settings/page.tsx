@@ -78,18 +78,18 @@ export default function AdminSettingsPage() {
             {auditLoading ? (
               <LoadingSkeleton rows={3} label="Loading audit log entries" />
             ) : auditLogs.length === 0 ? (
-              <p className="py-6 text-center text-xs text-gray-600">No audit entries recorded yet.</p>
+              <p className="py-6 text-center text-xs text-gray-700">No audit entries recorded yet.</p>
             ) : (
               <ul className="divide-y divide-gray-100">
                 {auditLogs.map((entry) => (
                   <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs">
                     <div>
                       <p className="font-mono font-semibold text-black">{entry.action}</p>
-                      <p className="text-[11px] text-gray-600">
+                      <p className="text-[11px] text-gray-700">
                         {entry.actorRole} • {entry.entityType} ({entry.entityId})
                       </p>
                     </div>
-                    <span className="text-[11px] text-gray-500">
+                    <span className="text-[11px] text-gray-700">
                       {new Date(entry.createdAt).toLocaleString()}
                     </span>
                   </li>

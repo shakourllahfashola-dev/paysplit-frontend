@@ -156,7 +156,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
             <div className="rounded-[16px] bg-white p-5 text-black">
               <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                 <BrandLogo variant="light" size="sm" />
-                <div className="flex items-center gap-4 text-[11px] font-medium text-gray-600">
+                <div className="flex items-center gap-4 text-[11px] font-medium text-gray-700">
                   <span className="font-semibold text-black">Dashboard</span>
                   <span>Destinations</span>
                   <span>Split Rules</span>
@@ -200,7 +200,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
                     <CheckCircle2 className="h-3.5 w-3.5" /> Auto-Split Active
                   </span>
                   <p className="tabular-money text-lg font-bold text-black">70% Routed</p>
-                  <p className="text-[10px] text-gray-600">Priority rules #1–#4 completed</p>
+                  <p className="text-[10px] text-gray-700">Priority rules #1–#4 completed</p>
                 </div>
               </div>
             </div>

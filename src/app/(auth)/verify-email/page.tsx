@@ -123,7 +123,7 @@ function VerifyEmailForm() {
             type="button"
             disabled={cooldown > 0 || resendMutation.isPending}
             onClick={() => void handleResend()}
-            className="text-xs font-medium text-brand-700 hover:underline disabled:cursor-not-allowed disabled:text-gray-500 cursor-pointer"
+            className="text-xs font-medium text-brand-700 hover:underline disabled:cursor-not-allowed disabled:text-gray-700 cursor-pointer"
           >
             {cooldown > 0 ? `Resend available in ${cooldown}s` : "Resend verification code"}
           </button>

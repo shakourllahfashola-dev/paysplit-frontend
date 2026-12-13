@@ -22,7 +22,7 @@ export function PageHeader({
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         {breadcrumbs && breadcrumbs.length > 0 ? (
-          <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-xs text-gray-600">
+          <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-xs text-gray-700">
             {breadcrumbs.map((crumb, index) => (
               <span key={`${crumb.label}-${index}`} className="inline-flex items-center gap-1.5">
                 {index > 0 ? <ChevronRight className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" /> : null}

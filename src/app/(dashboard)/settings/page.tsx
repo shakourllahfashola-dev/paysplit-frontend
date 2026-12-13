@@ -116,10 +116,10 @@ function SettingsContent({ user }: { user: UserProfileView }) {
               <CardTitle>Personal Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2.5 text-xs">
-              <p><span className="text-gray-600">Name:</span> <strong className="text-black">{user.firstName} {user.lastName}</strong></p>
-              <p><span className="text-gray-600">Email:</span> <strong className="text-black">{user.email}</strong></p>
-              <p><span className="text-gray-600">Country:</span> <strong className="text-black">{user.countryCode ?? "Not set"}</strong></p>
-              <p><span className="text-gray-600">KYC Status:</span> <strong className="text-success-text">{user.kycStatus}</strong></p>
+              <p><span className="text-gray-700">Name:</span> <strong className="text-black">{user.firstName} {user.lastName}</strong></p>
+              <p><span className="text-gray-700">Email:</span> <strong className="text-black">{user.email}</strong></p>
+              <p><span className="text-gray-700">Country:</span> <strong className="text-black">{user.countryCode ?? "Not set"}</strong></p>
+              <p><span className="text-gray-700">KYC Status:</span> <strong className="text-success-text">{user.kycStatus}</strong></p>
             </CardContent>
           </Card>
 
@@ -137,9 +137,9 @@ function SettingsContent({ user }: { user: UserProfileView }) {
               </Button>
             </CardHeader>
             <CardContent className="space-y-2.5 text-xs">
-              <p><span className="text-gray-600">Employer:</span> <strong className="text-black">{salaryData?.account?.employerName ?? "Not set"}</strong></p>
-              <p><span className="text-gray-600">Expected Payday:</span> <strong className="text-black">{salaryData?.account?.expectedSalaryDay ? `${salaryData.account.expectedSalaryDay}th monthly` : "Not set"}</strong></p>
-              <p><span className="text-gray-600">Account Status:</span> <strong className="text-black">{salaryData?.account?.status ?? "NOT PROVISIONED"}</strong></p>
+              <p><span className="text-gray-700">Employer:</span> <strong className="text-black">{salaryData?.account?.employerName ?? "Not set"}</strong></p>
+              <p><span className="text-gray-700">Expected Payday:</span> <strong className="text-black">{salaryData?.account?.expectedSalaryDay ? `${salaryData.account.expectedSalaryDay}th monthly` : "Not set"}</strong></p>
+              <p><span className="text-gray-700">Account Status:</span> <strong className="text-black">{salaryData?.account?.status ?? "NOT PROVISIONED"}</strong></p>
             </CardContent>
           </Card>
         </div>
@@ -216,7 +216,7 @@ function SettingsContent({ user }: { user: UserProfileView }) {
               <label key={item.key} className="flex items-center justify-between gap-4 py-3.5 cursor-pointer">
                 <div>
                   <p className="text-xs font-semibold text-black">{item.label}</p>
-                  <p className="text-[11px] text-gray-600">{item.desc}</p>
+                  <p className="text-[11px] text-gray-700">{item.desc}</p>
                 </div>
                 <input
                   type="checkbox"

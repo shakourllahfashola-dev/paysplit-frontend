@@ -58,7 +58,7 @@ export default function SplitHistoryPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-semibold text-black">
-                      {exec.triggerType === "AUTO_DEPOSIT"
+                      {exec.triggerType === "AUTOMATIC_PAYIN"
                         ? "Automatic Deposit Split"
                         : "Manual Run Now"}
                     </h2>
@@ -74,7 +74,7 @@ export default function SplitHistoryPage() {
                       {exec.status.replaceAll("_", " ")}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-xs text-gray-600">
+                  <p className="mt-1 text-xs text-gray-700">
                     {new Date(exec.startedAt).toLocaleString()} • {exec.itemCount} evaluated rules
                   </p>
                 </div>
@@ -87,7 +87,7 @@ export default function SplitHistoryPage() {
                       })}{" "}
                       allocated
                     </p>
-                    <p className="tabular-money text-gray-600">
+                    <p className="tabular-money text-gray-700">
                       Remainder:{" "}
                       {formatMinorToCurrency(exec.remainderMinor, {
                         currency: exec.currencyCode,

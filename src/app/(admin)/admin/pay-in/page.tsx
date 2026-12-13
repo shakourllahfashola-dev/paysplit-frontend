@@ -172,7 +172,7 @@ export default function AdminTestPayInPage() {
                   <li key={run.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
                     <div>
                       <p className="font-semibold text-black">{run.targetCustomerName}</p>
-                      <p className="text-[11px] text-gray-600">
+                      <p className="text-[11px] text-gray-700">
                         {run.senderName} • {new Date(run.createdAt).toLocaleString()}
                       </p>
                     </div>

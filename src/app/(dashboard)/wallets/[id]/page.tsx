@@ -128,7 +128,7 @@ export default function WalletDetailPage() {
               </CardHeader>
               <CardContent>
                 {activity.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-gray-600">
+                  <p className="py-8 text-center text-xs text-gray-700">
                     No ledger entries recorded for {wallet.name} yet.
                   </p>
                 ) : (
@@ -137,7 +137,7 @@ export default function WalletDetailPage() {
                       <li key={tx.id} className="flex items-center justify-between gap-4 py-3 text-xs">
                         <div>
                           <p className="font-semibold text-black">{tx.description}</p>
-                          <p className="text-[11px] text-gray-600">{tx.referenceCode}</p>
+                          <p className="text-[11px] text-gray-700">{tx.referenceCode}</p>
                         </div>
                         <span className="tabular-money font-semibold text-black">
                           {formatMinorToCurrency(tx.amountMinor, { currency: tx.currencyCode })}

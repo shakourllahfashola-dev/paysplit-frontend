@@ -32,7 +32,7 @@ export function AuthCardShell({
             </Link>
             <Link
               href="/"
-              className="inline-flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-black"
+              className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-black"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Home

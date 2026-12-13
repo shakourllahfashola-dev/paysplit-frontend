@@ -63,7 +63,7 @@ export default function TransactionsPage() {
       <div className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-100 bg-white p-4 sm:grid-cols-3">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-500"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-700"
             aria-hidden="true"
           />
           <Input
@@ -133,7 +133,7 @@ export default function TransactionsPage() {
                       <DataTableCell className="font-mono text-xs">{tx.referenceCode}</DataTableCell>
                       <DataTableCell>
                         <p className="font-medium text-black">{tx.description}</p>
-                        <p className="text-[11px] text-gray-600">
+                        <p className="text-[11px] text-gray-700">
                           {new Date(tx.createdAt).toLocaleDateString()}
                         </p>
                       </DataTableCell>
@@ -182,7 +182,7 @@ export default function TransactionsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold text-black">{tx.description}</p>
-                      <p className="mt-0.5 font-mono text-[11px] text-gray-600">{tx.referenceCode}</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-gray-700">{tx.referenceCode}</p>
                     </div>
                     <Badge
                       variant={

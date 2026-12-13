@@ -35,7 +35,7 @@ export function FieldWrapper({
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-xs text-gray-600">
+        <p id={`${id}-hint`} className="text-xs text-gray-700">
           {hint}
         </p>
       ) : null}
@@ -74,7 +74,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             type="button"
             onClick={() => setRevealed((prev) => !prev)}
             aria-label={revealed ? "Hide password" : "Show password"}
-            className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-gray-600 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-gray-700 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
           >
             {revealed ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
           </button>

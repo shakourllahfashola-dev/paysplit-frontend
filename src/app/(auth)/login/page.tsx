@@ -68,7 +68,7 @@ function LoginForm() {
               Create an account
             </Link>
           </p>
-          <p className="text-[11px] text-gray-600">
+          <p className="text-[11px] text-gray-700">
             Operations team?{" "}
             <Link href="/admin/login" className="font-medium text-gray-800 hover:underline">
               Open Admin Portal

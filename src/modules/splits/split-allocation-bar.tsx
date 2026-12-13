@@ -33,7 +33,7 @@ export function SplitAllocationBar({
           <p className="text-xs font-medium text-gray-700">Estimated Split Against Expected Salary</p>
           <p className="tabular-money mt-0.5 text-lg font-bold text-black">
             {formatMinorToCurrency(walletTotal + benTotal)}{" "}
-            <span className="text-xs font-normal text-gray-600">
+            <span className="text-xs font-normal text-gray-700">
               of {formatMinorToCurrency(salaryBaselineMinor)} ({totalPct}%)
             </span>
           </p>

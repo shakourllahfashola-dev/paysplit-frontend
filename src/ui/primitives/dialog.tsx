@@ -44,7 +44,7 @@ export function DialogContent({
           </div>
           <DialogPrimitive.Close
             aria-label="Close dialog"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-150 text-gray-600 hover:bg-gray-50 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-150 text-gray-700 hover:bg-gray-50 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </DialogPrimitive.Close>
