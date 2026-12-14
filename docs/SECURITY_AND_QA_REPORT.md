@@ -17,7 +17,7 @@
 ## 3. Security & Privacy Review
 - **Session Isolation (`HttpOnly` Cookies):** Customer (`ps_session`, `ps_refresh`) and Admin (`ps_admin_session`, `ps_admin_refresh`) credentials are stored strictly in `HttpOnly; SameSite=Lax` cookies managed by the Next.js BFF (`/api/auth/*`, `/api/admin/auth/*`, `/api/proxy/[...path]`). BFF login/verify routes strip raw JWTs and refresh tokens before returning JSON to client JavaScript. Verified via E2E that `document.cookie`, `localStorage`, and `sessionStorage` never expose session tokens.
 - **Portal Route Enforcement:** `src/proxy.ts` enforces fail-closed redirects for unauthenticated requests (`/dashboard` → `/login`, `/admin` → `/admin/login`), and E2E verifies customer sessions cannot access `/admin` while admin sessions cannot cross into customer portals.
-- **Security Headers (`next.config.ts`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and `poweredByHeader: false`.
+- **Security Headers (`next.config.ts`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, and `poweredByHeader: false`.
 - **PII & Data Integrity:** National identity values (BVN/NIN) are submitted over HTTPS/BFF, masked in UI previews and responses, and NUBAN bank accounts display masked formats (`****6789`) on destination lists.
 
 ## 4. Responsive Layout & Error Handling
