@@ -14,6 +14,25 @@ import { KycFlowShell } from "@/ui/shells/kyc-flow-shell";
 
 const FALLBACK_LIVENESS_FRAME =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const MAX_CAPTURE_DIMENSION = 640;
+
+async function requestCameraStream(): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false,
+    });
+  } catch (err) {
+    const errName = err instanceof Error ? err.name : "";
+    if (errName === "OverconstrainedError" || errName === "NotFoundError") {
+      return navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false,
+      });
+    }
+    throw err;
+  }
+}
 
 export default function OnboardingLivenessPage() {
   const router = useRouter();
@@ -24,6 +43,10 @@ export default function OnboardingLivenessPage() {
   const [cameraActive, setCameraActive] = React.useState(false);
   const [approvedMessage, setApprovedMessage] = React.useState<string | null>(null);
 
+  const isAuthLoadingOrRedirect = isLoading || (error instanceof ApiError && error.status === 401);
+  const shouldEnableCamera = !isAuthLoadingOrRedirect && !approvedMessage;
+  const isCameraLive = shouldEnableCamera && cameraActive;
+
   React.useEffect(() => {
     if (error instanceof ApiError && error.status === 401) {
       router.replace("/login");
@@ -31,29 +54,37 @@ export default function OnboardingLivenessPage() {
   }, [error, router]);
 
   React.useEffect(() => {
+    if (!shouldEnableCamera) {
+      return;
+    }
+
     let activeStream: MediaStream | null = null;
     let cancelled = false;
+    const videoEl = videoRef.current;
 
     async function enableCamera() {
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
-          audio: false,
-        });
+        const stream = await requestCameraStream();
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
-        activeStream = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          setCameraActive(true);
+        const targetVideo = videoRef.current ?? videoEl;
+        if (!targetVideo) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
         }
+        activeStream = stream;
+        targetVideo.srcObject = stream;
+        setCameraActive(true);
+        void targetVideo.play?.().catch(() => {});
       } catch {
-        setCameraActive(false);
+        if (!cancelled) {
+          setCameraActive(false);
+        }
       }
     }
 
@@ -64,27 +95,37 @@ export default function OnboardingLivenessPage() {
       if (activeStream) {
         activeStream.getTracks().forEach((track) => track.stop());
       }
+      if (videoEl) {
+        videoEl.srcObject = null;
+      }
     };
-  }, []);
+  }, [shouldEnableCamera]);
 
   const handleCapture = async () => {
     let frameData = FALLBACK_LIVENESS_FRAME;
-    if (cameraActive && videoRef.current && videoRef.current.videoWidth > 0) {
+    if (
+      isCameraLive &&
+      videoRef.current &&
+      videoRef.current.videoWidth > 0 &&
+      videoRef.current.videoHeight > 0
+    ) {
+      const { videoWidth, videoHeight } = videoRef.current;
+      const scale = Math.min(1, MAX_CAPTURE_DIMENSION / Math.max(videoWidth, videoHeight));
       const canvas = document.createElement("canvas");
-      canvas.width = videoRef.current.videoWidth;
-      canvas.height = videoRef.current.videoHeight;
+      canvas.width = Math.max(1, Math.round(videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(videoHeight * scale));
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.drawImage(videoRef.current, 0, 0);
+        ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         frameData = canvas.toDataURL("image/jpeg", 0.8);
       }
     }
 
     try {
-      const response = await submitLiveness.mutateAsync({ selfieBase64: frameData });
+      await submitLiveness.mutateAsync({ selfieBase64: frameData });
+      setCameraActive(false);
       setApprovedMessage(
-        response.kyc?.failureReason ??
-          "Your identity and biometric liveness check have been authenticated by the provider."
+        "Your identity and biometric liveness check have been authenticated by the provider."
       );
     } catch (err) {
       sileo.error({
@@ -94,7 +135,7 @@ export default function OnboardingLivenessPage() {
     }
   };
 
-  if (isLoading || (error instanceof ApiError && error.status === 401)) {
+  if (isAuthLoadingOrRedirect) {
     return (
       <KycFlowShell
         currentStep="liveness"
@@ -130,9 +171,9 @@ export default function OnboardingLivenessPage() {
                   playsInline
                   muted
                   aria-label="Live camera preview"
-                  className={cameraActive ? "h-full w-full object-cover" : "hidden"}
+                  className={isCameraLive ? "h-full w-full object-cover" : "hidden"}
                 />
-                {!cameraActive ? (
+                {!isCameraLive ? (
                   <div className="flex flex-col items-center justify-center px-4 text-center text-gray-700">
                     <UserCheck className="h-12 w-12 text-brand-700" aria-hidden="true" />
                     <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-gray-800">
