@@ -106,8 +106,8 @@ function VerifyEmailForm() {
         </FieldWrapper>
 
         <div className="space-y-2">
-          <label htmlFor="verify-otp" className="block text-xs font-medium text-gray-850">
-            6-digit OTP code <span className="text-danger-text">*</span>
+          <label htmlFor="verify-otp" className="block text-sm font-medium text-[#344054]">
+            6-digit OTP code
           </label>
 
           <div className="relative">
@@ -119,14 +119,14 @@ function VerifyEmailForm() {
                   <div
                     key={idx}
                     className={cn(
-                      "flex h-13 items-center justify-center rounded-xl border text-xl font-semibold text-black transition-all",
+                      "flex h-13 items-center justify-center rounded-[10px] border text-xl font-semibold text-black transition-all",
                       form.formState.errors.otp
                         ? "border-danger-accent bg-danger-bg/30"
                         : isActiveBox
-                          ? "border-brand-500 ring-2 ring-brand-500/20 bg-white"
+                          ? "border-[#33A7F5] ring-2 ring-[#33A7F5]/20 bg-white"
                           : char
-                            ? "border-gray-300 bg-white"
-                            : "border-gray-200 bg-white"
+                            ? "border-[#D0D5DD] bg-white"
+                            : "border-[#D0D5DD] bg-white"
                     )}
                   >
                     {char}

@@ -17,7 +17,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatMinorToCurrency } from "@/lib/money";
-import { useAllWalletActivity, useBeneficiaries, useWallets } from "@/modules/api/destinations";
+import { useAllWalletActivity, useWallets } from "@/modules/api/destinations";
 import type { UserProfileView, WalletCategory } from "@/modules/contracts/types";
 import { KycLockedState } from "@/modules/destinations/kyc-locked-state";
 import { WalletFormModal } from "@/modules/destinations/wallet-form-modal";
@@ -75,7 +75,6 @@ const CATEGORY_THEME: Record<
 function WalletsContent({ user }: { user: UserProfileView }) {
   const router = useRouter();
   const { data: wallets = [], isLoading, error, refetch } = useWallets();
-  const { data: beneficiaries = [] } = useBeneficiaries();
   const [modalOpen, setModalOpen] = React.useState(false);
 
   const [activitySearch, setActivitySearch] = React.useState("");
@@ -108,8 +107,8 @@ function WalletsContent({ user }: { user: UserProfileView }) {
               if (id === "beneficiaries") router.push("/beneficiaries");
             }}
             options={[
-              { id: "wallets", label: "Wallets", count: wallets.length },
-              { id: "beneficiaries", label: "Beneficiary", count: beneficiaries.length },
+              { id: "wallets", label: "Wallets" },
+              { id: "beneficiaries", label: "Beneficiary" },
             ]}
           />
 
@@ -224,7 +223,7 @@ function WalletsContent({ user }: { user: UserProfileView }) {
                       setActivityPage(0);
                     }}
                     placeholder="Search"
-                    className="h-9 w-44 rounded-xl border border-gray-150 bg-white pr-3 pl-9 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-52"
+                    className="h-9 w-44 rounded-[10px] border border-[#E5E7EB] bg-white pr-3 pl-9 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-52"
                   />
                 </div>
 

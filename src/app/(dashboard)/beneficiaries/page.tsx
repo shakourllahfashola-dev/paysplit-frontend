@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Building2, Plus } from "lucide-react";
-import { useBeneficiaries, useWallets } from "@/modules/api/destinations";
+import { useBeneficiaries } from "@/modules/api/destinations";
 import type { UserProfileView } from "@/modules/contracts/types";
 import { BeneficiaryFormModal } from "@/modules/destinations/beneficiary-form-modal";
 import { KycLockedState } from "@/modules/destinations/kyc-locked-state";
@@ -24,7 +24,6 @@ const BENEFICIARY_SURFACES = [
 
 function BeneficiariesContent({ user }: { user: UserProfileView }) {
   const router = useRouter();
-  const { data: wallets = [] } = useWallets();
   const { data: beneficiaries = [], isLoading, error, refetch } = useBeneficiaries();
   const [modalOpen, setModalOpen] = React.useState(false);
 
@@ -46,8 +45,8 @@ function BeneficiariesContent({ user }: { user: UserProfileView }) {
               if (id === "wallets") router.push("/wallets");
             }}
             options={[
-              { id: "wallets", label: "Wallets", count: wallets.length },
-              { id: "beneficiaries", label: "Beneficiary", count: beneficiaries.length },
+              { id: "wallets", label: "Wallets" },
+              { id: "beneficiaries", label: "Beneficiary" },
             ]}
           />
 

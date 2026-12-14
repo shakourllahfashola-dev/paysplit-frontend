@@ -96,7 +96,7 @@ export default function TransactionsPage() {
                   setPage(0);
                 }}
                 placeholder="Search"
-                className="h-9 w-48 rounded-xl border border-gray-150 bg-white pr-3 pl-9 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-56"
+                className="h-9 w-48 rounded-[10px] border border-[#E5E7EB] bg-white pr-3 pl-9 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-56"
               />
             </div>
 
@@ -118,7 +118,7 @@ export default function TransactionsPage() {
                 setStatusFilter(e.target.value);
                 setPage(0);
               }}
-              className="h-9 w-36 rounded-xl text-xs"
+              className="h-9 w-36 rounded-[10px] text-xs"
             >
               <option value="ALL">All Statuses</option>
               <option value="COMPLETED">Completed</option>
@@ -177,7 +177,7 @@ export default function TransactionsPage() {
                           </div>
                         </DataTableCell>
                         <DataTableCell>
-                          <span className="inline-flex rounded-lg border border-gray-150 bg-surface-subtle px-2.5 py-0.5 text-xs text-gray-800">
+                          <span className="inline-flex rounded-[6px] border border-[#D0D5DD] bg-white px-2.5 py-0.5 text-xs text-gray-800">
                             {tx.category}
                           </span>
                         </DataTableCell>

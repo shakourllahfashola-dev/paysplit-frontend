@@ -25,7 +25,9 @@ export function CashFlowChart({
   const visiblePoints = points.slice(-months);
   const maxVal = Math.max(
     1,
-    ...visiblePoints.map((p) => Math.max(p.walletAllocationsMinor, p.beneficiaryPayoutsMinor))
+    ...visiblePoints.map((p) =>
+      Math.max(p.salaryReceivedMinor, p.walletAllocationsMinor + p.beneficiaryPayoutsMinor, 1)
+    )
   );
   const hasData = visiblePoints.some(
     (p) => p.salaryReceivedMinor > 0 || p.walletAllocationsMinor > 0 || p.beneficiaryPayoutsMinor > 0
@@ -34,7 +36,7 @@ export function CashFlowChart({
   const svgWidth = Math.max(visiblePoints.length * 64, 340);
 
   return (
-    <Card className="flex h-full flex-col rounded-[24px] border-gray-100 bg-white">
+    <Card className="flex h-full flex-col rounded-[20px] border-[#EAECF0] bg-white">
       <CardHeader className="flex flex-col gap-3 pb-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <CardTitle className="text-sm font-semibold text-black">
@@ -59,12 +61,12 @@ export function CashFlowChart({
 
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="inline-flex items-center gap-1.5 text-gray-800">
-            <span className="h-2.5 w-2.5 rounded-full bg-brand-500" aria-hidden="true" />
-            Internal Wallets
+            <span className="h-2.5 w-2.5 rounded-full bg-[#33A7F5]" aria-hidden="true" />
+            Savings Vaults
           </span>
           <span className="inline-flex items-center gap-1.5 text-gray-800">
-            <span className="h-2.5 w-2.5 rounded-full bg-brand-200" aria-hidden="true" />
-            Beneficiaries
+            <span className="h-2.5 w-2.5 rounded-full bg-[#101828]" aria-hidden="true" />
+            Transfers &amp; Bills
           </span>
           <label className="sr-only" htmlFor="cashflow-range-select">
             Cash flow time range
@@ -73,7 +75,7 @@ export function CashFlowChart({
             id="cashflow-range-select"
             value={months}
             onChange={(e) => onMonthsChange(Number(e.target.value))}
-            className="rounded-xl border border-gray-150 bg-white px-3 py-1.5 text-xs font-medium text-gray-850 focus:border-brand-500 focus:outline-none"
+            className="h-9 rounded-[10px] border border-[#D0D5DD] bg-white px-3 text-xs font-medium text-gray-850 focus:border-brand-500 focus:outline-none"
           >
             <option value={6}>Last 6 Months</option>
             <option value={12}>Last 12 Months</option>
@@ -95,26 +97,27 @@ export function CashFlowChart({
                 viewBox={`0 0 ${svgWidth} 190`}
                 className="h-full w-full overflow-visible"
                 role="img"
-                aria-label="Monthly wallet allocations plotted above baseline and beneficiary payouts plotted below baseline"
+                aria-label="Monthly salary allocation and split cash flow bar chart"
               >
-                {[30, 62, 95, 128, 158].map((y) => (
+                {[30, 62, 95, 128, 160].map((y) => (
                   <line
                     key={y}
                     x1={0}
                     y1={y}
                     x2={svgWidth}
                     y2={y}
-                    stroke={y === 95 ? "#D7D7D7" : "#F1F5F9"}
-                    strokeDasharray={y === 95 ? "4 4" : undefined}
+                    stroke="#EAECF0"
+                    strokeDasharray="4 4"
                   />
                 ))}
                 {visiblePoints.map((pt, idx) => {
                   const colW = svgWidth / visiblePoints.length;
-                  const barW = Math.min(34, colW * 0.54);
+                  const barW = Math.min(36, colW * 0.52);
                   const x = idx * colW + (colW - barW) / 2;
-                  const walletH = Math.max(6, Math.round((pt.walletAllocationsMinor / maxVal) * 74));
-                  const benH = Math.max(6, Math.round((pt.beneficiaryPayoutsMinor / maxVal) * 60));
-                  const selected = idx === activeIdx;
+                  const totalSplit = pt.walletAllocationsMinor + pt.beneficiaryPayoutsMinor;
+                  const metric = Math.max(pt.salaryReceivedMinor, totalSplit);
+                  const barH = metric > 0 ? Math.max(12, Math.round((metric / maxVal) * 126)) : 8;
+                  const selected = idx === activeIdx || (activeIdx === null && idx === visiblePoints.length - 1);
 
                   return (
                     <g
@@ -127,25 +130,17 @@ export function CashFlowChart({
                     >
                       <rect
                         x={x}
-                        y={95 - walletH}
+                        y={160 - barH}
                         width={barW}
-                        height={walletH}
+                        height={barH}
                         rx={8}
-                        fill={selected ? "#2986C4" : "#33A7F5"}
-                      />
-                      <rect
-                        x={x}
-                        y={99}
-                        width={barW}
-                        height={benH}
-                        rx={8}
-                        fill={selected ? "#111827" : "#ADDFFB"}
+                        fill={selected ? "#33A7F5" : "#DCEFFB"}
                       />
                       <text
                         x={x + barW / 2}
-                        y={184}
+                        y={182}
                         textAnchor="middle"
-                        className="fill-gray-700 text-[10px] font-medium"
+                        className="fill-[#667085] text-[10px] font-medium"
                       >
                         {pt.month}
                       </text>

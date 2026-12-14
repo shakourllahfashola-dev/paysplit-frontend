@@ -40,14 +40,11 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-white">
-      <header className="border-b border-gray-100 bg-white">
+      <header className="border-b border-[#EAECF0] bg-white">
         <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between px-6 lg:px-10">
           <Link href="/" className="rounded-lg">
             <BrandLogo variant="light" />
           </Link>
-          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-            Admin Console
-          </span>
         </div>
       </header>
 

@@ -181,7 +181,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
               <Button variant="darkOutline" size="md" asChild>
                 <a href="/api/proxy/v1/transactions/statement.csv" download="paysplit-statement.csv">
                   <Download className="h-4 w-4" aria-hidden="true" />
@@ -231,7 +231,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
           <div className="space-y-6">
             {/* 4 Overlapping Ice-Blue KPI Cards matching Figma */}
             <div className="relative z-10 -mt-20 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80 shadow-xs">
+              <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC] shadow-xs">
                 <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-medium text-gray-800">Unallocated Balance</p>
@@ -239,11 +239,11 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                       <button
                         type="button"
                         onClick={() => void handleCopyAccount()}
-                        className="inline-flex items-center gap-1 rounded-md bg-white/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-black hover:bg-white cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#475467] hover:bg-white/70 hover:text-black cursor-pointer"
                         title="Copy Salary Account Number"
                       >
                         {salaryAccount.accountNumber}
-                        <Copy className="h-3 w-3 text-gray-700" aria-hidden="true" />
+                        <Copy className="h-3 w-3 text-[#667085]" aria-hidden="true" />
                       </button>
                     ) : null}
                   </div>
@@ -272,7 +272,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                 </CardContent>
               </Card>
 
-              <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80 shadow-xs">
+              <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC] shadow-xs">
                 <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-medium text-gray-800">Split Allocation</p>
@@ -299,7 +299,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                 </CardContent>
               </Card>
 
-              <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80 shadow-xs">
+              <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC] shadow-xs">
                 <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-medium text-gray-800">Total in Wallets</p>
@@ -325,7 +325,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                 </CardContent>
               </Card>
 
-              <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80 shadow-xs">
+              <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC] shadow-xs">
                 <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-medium text-gray-800">Expected Next Payday</p>
@@ -509,7 +509,7 @@ function DashboardContent({ user }: { user: UserProfileView }) {
                                   </div>
                                 </DataTableCell>
                                 <DataTableCell>
-                                  <span className="inline-flex rounded-lg border border-gray-150 bg-surface-subtle px-2.5 py-0.5 text-xs text-gray-800">
+                                  <span className="inline-flex rounded-[6px] border border-[#D0D5DD] bg-white px-2.5 py-0.5 text-xs text-gray-800">
                                     {tx.category}
                                   </span>
                                 </DataTableCell>

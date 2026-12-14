@@ -19,15 +19,13 @@ export function FieldWrapper({
   label,
   hint,
   error,
-  required,
   children,
   className,
 }: FieldWrapperProps) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={id} className="block text-xs font-medium text-gray-850">
+      <label htmlFor={id} className="block text-sm font-medium text-[#344054]">
         {label}
-        {required ? <span className="ml-0.5 text-danger-text">*</span> : null}
       </label>
       {children}
       {error ? (
@@ -60,10 +58,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           type={effectiveType}
           aria-invalid={hasError || undefined}
           className={cn(
-            "h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-black placeholder:text-gray-500 transition-colors focus:outline-none focus:ring-2",
+            "h-12 w-full rounded-[10px] border bg-white px-3.5 text-sm text-black placeholder:text-[#667085] transition-colors focus:outline-none focus:ring-2",
             hasError
               ? "border-danger-accent focus:border-danger-accent focus:ring-danger-accent/20"
-              : "border-input-border focus:border-brand-500 focus:ring-brand-500/20",
+              : "border-[#D0D5DD] focus:border-brand-500 focus:ring-brand-500/20",
             allowPasswordToggle && type === "password" && "pr-10",
             className
           )}
@@ -95,10 +93,10 @@ export const SelectField = React.forwardRef<HTMLSelectElement, SelectFieldProps>
       ref={ref}
       aria-invalid={hasError || undefined}
       className={cn(
-        "h-11 w-full rounded-[10px] border bg-white px-3.5 text-sm text-black transition-colors focus:outline-none focus:ring-2",
+        "h-12 w-full rounded-[10px] border bg-white px-3.5 text-sm text-black transition-colors focus:outline-none focus:ring-2",
         hasError
           ? "border-danger-accent focus:border-danger-accent focus:ring-danger-accent/20"
-          : "border-input-border focus:border-brand-500 focus:ring-brand-500/20",
+          : "border-[#D0D5DD] focus:border-brand-500 focus:ring-brand-500/20",
         className
       )}
       {...props}

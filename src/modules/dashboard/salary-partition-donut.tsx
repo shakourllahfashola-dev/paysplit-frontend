@@ -33,7 +33,7 @@ export function SalaryPartitionDonut({
   const allocatedPct = base > 0 ? Math.min(100, Math.round((allocatedMinor / base) * 100)) : 0;
 
   return (
-    <Card className="flex h-full flex-col rounded-[24px] border-gray-100 bg-white">
+    <Card className="flex h-full flex-col rounded-[20px] border-[#EAECF0] bg-white">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-semibold text-black">Salary Partition</CardTitle>
         <Link
@@ -54,7 +54,7 @@ export function SalaryPartitionDonut({
             role="img"
             aria-label={`Salary partition: ${allocatedPct}% allocated, ${remainingPct}% remainder`}
           >
-            <circle cx="82" cy="82" r={radius} fill="none" stroke="#EBEBEB" strokeWidth="14" />
+            <circle cx="82" cy="82" r={radius} fill="none" stroke="#EBEBEB" strokeWidth="10" />
             {remainderLen > 0 ? (
               <circle
                 cx="82"
@@ -62,7 +62,7 @@ export function SalaryPartitionDonut({
                 r={radius}
                 fill="none"
                 stroke="#D6EDFD"
-                strokeWidth="14"
+                strokeWidth="10"
                 strokeDasharray={`${remainderLen} ${circumference}`}
                 strokeDashoffset={-(walletLen + benLen)}
               />
@@ -74,9 +74,8 @@ export function SalaryPartitionDonut({
                 r={radius}
                 fill="none"
                 stroke="#33A7F5"
-                strokeWidth="14"
+                strokeWidth="10"
                 strokeDasharray={`${walletLen} ${circumference}`}
-                strokeLinecap="round"
               />
             ) : null}
             {benLen > 0 ? (
@@ -86,10 +85,9 @@ export function SalaryPartitionDonut({
                 r={radius}
                 fill="none"
                 stroke="#111827"
-                strokeWidth="14"
+                strokeWidth="10"
                 strokeDasharray={`${benLen} ${circumference}`}
                 strokeDashoffset={-walletLen}
-                strokeLinecap="round"
               />
             ) : null}
           </svg>

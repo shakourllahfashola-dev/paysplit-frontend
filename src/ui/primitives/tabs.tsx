@@ -23,7 +23,7 @@ export function Tabs({ options, value, onChange, ariaLabel = "Section tabs", cla
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex flex-wrap items-center gap-1 rounded-xl border border-gray-150 bg-surface-muted p-1",
+        "inline-flex flex-wrap items-center gap-1 rounded-[10px] border border-[#E5E7EB] bg-[#F2F4F7] p-1",
         className
       )}
     >
@@ -37,7 +37,7 @@ export function Tabs({ options, value, onChange, ariaLabel = "Section tabs", cla
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-600 cursor-pointer",
+              "inline-flex items-center gap-1.5 rounded-[8px] px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-600 cursor-pointer",
               active ? "bg-white text-black shadow-2xs" : "text-gray-700 hover:text-black"
             )}
           >

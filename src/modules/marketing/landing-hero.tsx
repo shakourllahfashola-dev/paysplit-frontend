@@ -13,11 +13,8 @@ function AppleStoreMark() {
 
 function GooglePlayMark() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
-      <path d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.34V3.154c0-.518.227-.997.61-1.34z" fill="#32BBFF" />
-      <path d="M17.213 8.58L13.793 12l3.42 3.42 3.866-2.203c.723-.412.723-1.454 0-1.866L17.213 8.58z" fill="#FFCE00" />
-      <path d="M17.213 15.42L13.793 12 3.61 22.186c.42.36 1.035.437 1.564.136l12.039-6.902z" fill="#F43249" />
-      <path d="M17.213 8.58L5.174 1.678c-.529-.301-1.144-.224-1.564.136L13.793 12l3.42-3.42z" fill="#00E273" />
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 fill-white" aria-hidden="true">
+      <path d="M5 3.6c-.4-.2-.9.1-.9.6v15.6c0 .5.5.8.9.6l13.8-7.8c.4-.2.4-.9 0-1.2L5 3.6z" />
     </svg>
   );
 }
@@ -29,10 +26,18 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
 
   const content = (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#03060A] text-white">
-      {/* Bottom-left deep ocean glow + dark reflective slate floor matching Figma */}
+      {/* Desktop: Figma photorealistic tilted MacBook Pro stage */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/hero-stage.png"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-right-bottom select-none lg:block"
+      />
+      {/* Bottom-left deep ocean glow + dark reflective slate floor for mobile / fallback */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 lg:hidden"
         style={{
           background:
             "radial-gradient(52% 48% at 14% 72%, rgba(20, 92, 138, 0.42) 0%, rgba(3, 6, 10, 0) 72%), radial-gradient(45% 42% at 72% 44%, rgba(31, 100, 147, 0.24) 0%, rgba(3, 6, 10, 0) 70%)",
@@ -40,10 +45,10 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#161A1E] via-[#0B0F13]/85 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#161A1E] via-[#0B0F13]/85 to-transparent lg:hidden"
       />
 
-      <HeaderTag className="relative z-20 mx-auto flex h-20 w-full max-w-[1360px] items-center justify-between px-6 lg:px-10">
+      <HeaderTag className="relative z-20 mx-auto flex h-24 w-full max-w-[1360px] items-center justify-between px-6 lg:px-12">
         {blurred ? (
           <div className="inline-flex items-center">
             <BrandLogo variant="dark" markTone="brand" />
@@ -88,7 +93,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white">
                 Login <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 text-sm font-medium text-white">
+              <span className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-500 px-5 text-sm font-medium text-white">
                 Get Started <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </>
@@ -100,7 +105,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
               >
                 Login <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Button variant="primary" size="md" asChild>
+              <Button variant="primary" size="md" className="h-11 px-5" asChild>
                 <Link href="/register">
                   Get Started <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
@@ -112,7 +117,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
 
       <MainTag
         id={blurred ? undefined : "features"}
-        className="relative z-10 mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-1 items-center gap-10 px-6 pt-8 pb-12 lg:grid-cols-12 lg:px-10 lg:py-0"
+        className="relative z-10 mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-1 items-center gap-10 px-6 pt-8 pb-16 lg:grid-cols-12 lg:px-12 lg:pb-24"
       >
         <div className="max-w-[540px] lg:col-span-5">
           {blurred ? (
@@ -128,14 +133,14 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
             {blurred ? (
               <>
-                <span className="inline-flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-[#101316] px-4 text-left text-white">
+                <span className="inline-flex h-12 items-center gap-3 rounded-[10px] border border-white/15 bg-[#101316]/90 px-4 text-left text-white">
                   <AppleStoreMark />
                   <span className="leading-tight">
                     <span className="block text-[10px] text-white/75">Download on the</span>
                     <span className="block text-sm font-semibold">App Store</span>
                   </span>
                 </span>
-                <span className="inline-flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-[#101316] px-4 text-left text-white">
+                <span className="inline-flex h-12 items-center gap-3 rounded-[10px] border border-white/15 bg-[#101316]/90 px-4 text-left text-white">
                   <GooglePlayMark />
                   <span className="leading-tight">
                     <span className="block text-[10px] text-white/75">Download on the</span>
@@ -147,7 +152,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
               <>
                 <Link
                   href="/register"
-                  className="inline-flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-[#101316] px-4 text-left text-white transition-colors hover:border-white/30 hover:bg-[#171c20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+                  className="inline-flex h-12 items-center gap-3 rounded-[10px] border border-white/15 bg-[#101316]/90 px-4 text-left text-white transition-colors hover:border-white/30 hover:bg-[#171c20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
                 >
                   <AppleStoreMark />
                   <span className="leading-tight">
@@ -157,7 +162,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-[#101316] px-4 text-left text-white transition-colors hover:border-white/30 hover:bg-[#171c20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+                  className="inline-flex h-12 items-center gap-3 rounded-[10px] border border-white/15 bg-[#101316]/90 px-4 text-left text-white transition-colors hover:border-white/30 hover:bg-[#171c20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
                 >
                   <GooglePlayMark />
                   <span className="leading-tight">
@@ -170,8 +175,8 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
           </div>
         </div>
 
-        {/* Angled 3D Laptop Preview matching Figma Hero Dashboard */}
-        <div aria-hidden="true" className="lg:col-span-7">
+        {/* Mobile/Tablet CSS Laptop fallback; desktop uses Figma photorealistic stage */}
+        <div aria-hidden="true" className="lg:hidden">
           <div className="mx-auto max-w-[740px] lg:[transform:perspective(1800px)_rotateY(-9deg)_rotateX(3deg)]">
             <div className="rounded-t-[24px] border-[6px] border-[#262B31] bg-[#0B0E12] shadow-[0_32px_90px_rgba(0,0,0,0.75)]">
               <div className="mx-auto h-2 w-16 rounded-b-md bg-[#1C2127]" />

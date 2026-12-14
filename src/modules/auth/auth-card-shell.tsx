@@ -20,17 +20,17 @@ export function AuthCardShell({
       <div className="fixed inset-0 z-0">
         <LandingHero blurred />
       </div>
-      <div aria-hidden="true" className="fixed inset-0 z-[1] bg-black/35 backdrop-blur-[2px]" />
+      <div aria-hidden="true" className="fixed inset-0 z-[1] bg-black/45 backdrop-blur-[3px]" />
 
       <main
         id="main-content"
         className="relative z-10 flex min-h-screen items-center justify-center px-4 py-10 sm:px-6"
       >
-        <div className="relative w-full max-w-[460px] rounded-[24px] border border-gray-100 bg-white p-7 shadow-2xl sm:p-9">
+        <div className="relative w-full max-w-[480px] rounded-[20px] border border-[#EAECF0] bg-white p-7 shadow-[0_24px_60px_rgba(16,24,40,0.3)] sm:p-8">
           <Link
             href="/"
             aria-label="Close and return home"
-            className="absolute top-5 right-5 inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-500"
+            className="absolute top-5 right-5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#667085] transition-colors hover:bg-gray-100 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-500"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </Link>
@@ -39,14 +39,14 @@ export function AuthCardShell({
             <Link href="/" aria-label="PaySplit home" className="rounded-lg">
               <BrandLogo variant="light" markTone="black" showWordmark={false} size="lg" />
             </Link>
-            <h1 className="mt-4 text-2xl font-semibold tracking-tight text-black">{title}</h1>
-            <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-gray-700">{subtitle}</p>
+            <h1 className="mt-4 text-[26px] font-semibold tracking-tight text-[#101828]">{title}</h1>
+            <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-[#667085]">{subtitle}</p>
           </div>
 
           <div className="mt-6">{children}</div>
 
           {footer ? (
-            <div className="mt-6 border-t border-gray-100 pt-5 text-center text-xs text-gray-700">
+            <div className="mt-5 text-center text-sm text-[#667085]">
               {footer}
             </div>
           ) : null}

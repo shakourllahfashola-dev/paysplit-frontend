@@ -61,24 +61,16 @@ function LoginForm() {
       title="Welcome back!"
       subtitle="Please enter your details, to log in to your account"
       footer={
-        <div className="space-y-2">
-          <p>
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/register"
-              data-figma-brand="true"
-              className="font-semibold text-brand-500 underline hover:text-brand-600"
-            >
-              Create One
-            </Link>
-          </p>
-          <p className="text-[11px] text-gray-700">
-            Operations team?{" "}
-            <Link href="/admin/login" className="font-medium text-gray-800 hover:underline">
-              Open Admin Portal
-            </Link>
-          </p>
-        </div>
+        <p>
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/register"
+            data-figma-brand="true"
+            className="font-semibold text-brand-500 underline hover:text-brand-600"
+          >
+            Create One
+          </Link>
+        </p>
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -86,7 +78,7 @@ function LoginForm() {
 
         <FieldWrapper
           id="login-email"
-          label="Email address"
+          label="Email"
           error={form.formState.errors.email?.message}
           required
         >
@@ -94,7 +86,7 @@ function LoginForm() {
             id="login-email"
             type="email"
             autoComplete="email"
-            placeholder="adaeze@company.ng"
+            placeholder="Enter your email"
             hasError={Boolean(form.formState.errors.email)}
             {...form.register("email")}
           />
@@ -111,17 +103,17 @@ function LoginForm() {
             type="password"
             autoComplete="current-password"
             allowPasswordToggle
-            placeholder="Enter your password"
+            placeholder="******"
             hasError={Boolean(form.formState.errors.password)}
             {...form.register("password")}
           />
         </FieldWrapper>
 
         <div className="flex items-center justify-between text-xs">
-          <label className="inline-flex items-center gap-2 text-gray-700 cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-[#475467] cursor-pointer">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500"
+              className="h-4 w-4 rounded border-[#D0D5DD] text-brand-500 focus:ring-brand-500"
               {...form.register("rememberMe")}
             />
             Remember for 30 days
@@ -135,14 +127,16 @@ function LoginForm() {
           </Link>
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          isLoading={form.formState.isSubmitting || loginMutation.isPending}
-        >
-          Sign in
-        </Button>
+        <div className="border-t border-[#EAECF0] pt-5">
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            isLoading={form.formState.isSubmitting || loginMutation.isPending}
+          >
+            Confirm
+          </Button>
+        </div>
       </form>
     </AuthCardShell>
   );

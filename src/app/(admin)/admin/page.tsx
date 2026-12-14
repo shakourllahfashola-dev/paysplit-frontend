@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronRight, Coins, Eye, Search, Upload, Users } from "lucide-react";
+import { ChevronRight, Eye, Search, Upload } from "lucide-react";
 import { formatMinorToCurrency } from "@/lib/money";
 import { useAdminOverview } from "@/modules/api/admin";
 import type { UserProfileView } from "@/modules/contracts/types";
@@ -11,7 +11,6 @@ import {
   formatFigmaShortDate,
 } from "@/ui/primitives/activity-row-helpers";
 import { Badge } from "@/ui/primitives/badge";
-import { Button } from "@/ui/primitives/button";
 import { Card, CardContent } from "@/ui/primitives/card";
 import { ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import {
@@ -70,30 +69,11 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-medium tracking-[-0.02em] text-black">
-            {getTimeGreeting()}, {admin.firstName || "Admin"}!
-          </h1>
-          <p className="mt-1 text-xs text-gray-700">
-            Admin Operations Overview • {formattedToday}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="outline" size="md" asChild>
-            <Link href="/admin/users">
-              <Users className="h-4 w-4" aria-hidden="true" />
-              Manage Users
-            </Link>
-          </Button>
-          <Button variant="primary" size="md" asChild>
-            <Link href="/admin/pay-in">
-              <Coins className="h-4 w-4" aria-hidden="true" />
-              Execute Test Pay-In
-            </Link>
-          </Button>
-        </div>
+      <div>
+        <h1 className="text-3xl font-medium tracking-[-0.02em] text-black">
+          {getTimeGreeting()}, {admin.firstName || "Admin"}!
+        </h1>
+        <p className="mt-1 text-xs text-gray-700">{formattedToday}</p>
       </div>
 
       {isLoading ? (
@@ -108,7 +88,7 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
         <>
           {/* 4 Ice-Blue KPI Cards matching Figma Admin Overview */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80">
+            <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
               <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
                 <div className="flex items-center justify-between text-xs text-gray-800">
                   <span>Total Users</span>
@@ -118,7 +98,7 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
                   {overview.totalUsers}
                 </p>
                 <div className="mt-3 flex items-center justify-between text-[11px]">
-                  <span className="text-gray-700">Enrolled Customers</span>
+                  <span className="text-gray-700">Enrolled Employees</span>
                   <Link
                     href="/admin/users"
                     data-figma-brand="true"
@@ -130,7 +110,7 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
               </CardContent>
             </Card>
 
-            <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80">
+            <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
               <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
                 <div className="flex items-center justify-between text-xs text-gray-800">
                   <span>Verified Users</span>
@@ -145,7 +125,7 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
               </CardContent>
             </Card>
 
-            <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80">
+            <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
               <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
                 <div className="flex items-center justify-between text-xs text-gray-800">
                   <span>Pending Verification</span>
@@ -158,7 +138,7 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
               </CardContent>
             </Card>
 
-            <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80">
+            <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
               <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
                 <div className="flex items-center justify-between text-xs text-gray-800">
                   <span>Total Salary Paid</span>
@@ -193,7 +173,7 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
                         value={userSearch}
                         onChange={(e) => setUserSearch(e.target.value)}
                         placeholder="Search"
-                        className="h-8 w-36 rounded-xl border border-gray-150 bg-white pr-3 pl-8 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-44"
+                        className="h-9 w-36 rounded-[10px] border border-[#E5E7EB] bg-white pr-3 pl-8 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-44"
                       />
                     </div>
                   </div>
@@ -278,7 +258,7 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
                         value={paySearch}
                         onChange={(e) => setPaySearch(e.target.value)}
                         placeholder="Search"
-                        className="h-8 w-36 rounded-xl border border-gray-150 bg-white pr-3 pl-8 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-44"
+                        className="h-9 w-36 rounded-[10px] border border-[#E5E7EB] bg-white pr-3 pl-8 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-44"
                       />
                     </div>
                   </div>

@@ -19,10 +19,10 @@ export const buttonVariants = cva(
         ghost: "text-gray-700 hover:bg-gray-50 hover:text-black",
       },
       size: {
-        lg: "h-12 rounded-xl px-6 text-sm",
-        md: "h-10 rounded-xl px-4 text-sm",
-        sm: "h-9 rounded-lg px-3.5 text-xs",
-        icon: "h-10 w-10 rounded-lg",
+        lg: "h-12 rounded-[10px] px-6 text-sm",
+        md: "h-10 rounded-[10px] px-4 text-sm",
+        sm: "h-9 rounded-[8px] px-3.5 text-xs",
+        icon: "h-10 w-10 rounded-[10px]",
       },
     },
     defaultVariants: {

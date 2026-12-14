@@ -63,7 +63,7 @@ export default function AdminUsersPage() {
 
       {overview ? (
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80">
+          <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
             <CardContent className="pt-5 pb-4">
               <div className="flex items-center justify-between text-xs text-gray-800">
                 <span>Total Users</span>
@@ -72,11 +72,11 @@ export default function AdminUsersPage() {
               <p className="tabular-money mt-3 text-3xl font-bold text-black">
                 {overview.totalUsers}
               </p>
-              <p className="mt-2 text-[11px] text-gray-700">Enrolled Customers</p>
+              <p className="mt-2 text-[11px] text-gray-700">Enrolled Employees</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80">
+          <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
             <CardContent className="pt-5 pb-4">
               <div className="flex items-center justify-between text-xs text-gray-800">
                 <span>Verified Users</span>
@@ -89,7 +89,7 @@ export default function AdminUsersPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-kpi-ice rounded-[20px] border-brand-100/80">
+          <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
             <CardContent className="pt-5 pb-4">
               <div className="flex items-center justify-between text-xs text-gray-800">
                 <span>Pending Verification</span>
@@ -123,7 +123,7 @@ export default function AdminUsersPage() {
                   setPage(0);
                 }}
                 placeholder="Search"
-                className="h-9 w-48 rounded-xl border border-gray-150 bg-white pr-3 pl-9 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-56"
+                className="h-9 w-48 rounded-[10px] border border-[#E5E7EB] bg-white pr-3 pl-9 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-56"
               />
             </div>
 
@@ -149,7 +149,7 @@ export default function AdminUsersPage() {
                 setQuickTab("ALL");
                 setPage(0);
               }}
-              className="h-9 w-40 rounded-xl text-xs"
+              className="h-9 w-40 rounded-[10px] text-xs"
             >
               <option value="ALL">All KYC Statuses</option>
               <option value="APPROVED">Approved</option>
@@ -235,7 +235,7 @@ export default function AdminUsersPage() {
                           <Link
                             href={`/admin/users/${u.id}`}
                             aria-label={`Manage ${u.firstName} ${u.lastName}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-gray-150 text-gray-700 hover:bg-gray-50 hover:text-black"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-700 hover:bg-gray-100 hover:text-black"
                           >
                             <Eye className="h-4 w-4" aria-hidden="true" />
                           </Link>
