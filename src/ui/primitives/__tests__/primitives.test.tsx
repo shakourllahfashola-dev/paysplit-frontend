@@ -53,7 +53,7 @@ describe("PaySplit UI design primitives", () => {
     const onChange = vi.fn();
     render(<PrioritySlider value={3} onChange={onChange} />);
 
-    expect(screen.getByText("Priority #3")).toBeInTheDocument();
+    expect(screen.getByText("Priority 3")).toBeInTheDocument();
     const slider = screen.getByRole("slider");
     fireEvent.change(slider, { target: { value: "1" } });
     expect(onChange).toHaveBeenCalledWith(1);
@@ -63,7 +63,7 @@ describe("PaySplit UI design primitives", () => {
     const onRetry = vi.fn();
     render(
       <div>
-        <ErrorBanner title="API unreachable" message="Try again" onRetry={onRetry} />
+        <ErrorBanner message="Request failed" onRetry={onRetry} />
         <EmptyStateCard
           icon={<span aria-hidden="true">!</span>}
           title="No Wallets"
@@ -72,7 +72,7 @@ describe("PaySplit UI design primitives", () => {
       </div>
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(screen.getByText("No Wallets")).toBeInTheDocument();
   });

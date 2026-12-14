@@ -2,110 +2,138 @@
 
 import * as React from "react";
 import { Bell, CheckCheck } from "lucide-react";
-import { cn } from "@/lib/cn";
 import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
   useNotifications,
 } from "@/modules/api/dashboard-tx";
+import { Button } from "@/ui/primitives/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/ui/primitives/dialog";
+
+function formatRelativeTime(iso?: string): string {
+  if (!iso) {
+    return "";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return date.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 export function NotificationsPopover() {
-  const { data } = useNotifications(20);
+  const [open, setOpen] = React.useState(false);
+  const notificationsQuery = useNotifications(20);
   const markRead = useMarkNotificationReadMutation();
   const markAllRead = useMarkAllNotificationsReadMutation();
-  const [open, setOpen] = React.useState(false);
-  const containerRef = React.useRef<HTMLDivElement>(null);
 
-  const notifications = data?.items ?? [];
-  const unreadCount = data?.unreadCount ?? 0;
-
-  React.useEffect(() => {
-    if (!open) return;
-    const handleOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [open]);
+  const unreadCount = notificationsQuery.data?.unreadCount ?? 0;
+  const items = notificationsQuery.data?.items ?? [];
 
   return (
-    <div ref={containerRef} className="relative">
+    <>
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gray-150 bg-white text-gray-700 hover:bg-gray-50 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600 cursor-pointer"
+        onClick={() => {
+          setOpen(true);
+          void notificationsQuery.refetch();
+        }}
+        aria-label={
+          unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"
+        }
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gray-150 bg-white text-gray-700 hover:bg-gray-50 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 ? (
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-brand-500" />
+          <span
+            aria-hidden="true"
+            className="bg-danger-accent absolute top-2 right-2 h-2 w-2 rounded-full"
+          />
         ) : null}
       </button>
 
-      {open ? (
-        <div
-          role="dialog"
-          aria-label="Recent notifications"
-          className="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-gray-150 bg-white p-3 shadow-xl sm:w-96"
-        >
-          <div className="mb-2 flex items-center justify-between border-b border-gray-100 px-1 pb-2">
-            <span className="text-xs font-semibold text-black">Notifications</span>
-            {unreadCount > 0 ? (
-              <button
-                type="button"
-                disabled={markAllRead.isPending}
-                onClick={() => markAllRead.mutate()}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700 hover:underline cursor-pointer"
-              >
-                <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Mark all read
-              </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[85vh] max-w-[480px] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center justify-between gap-2 pr-6">
+              <div>
+                <DialogTitle>Notifications</DialogTitle>
+                <DialogDescription>
+                  {unreadCount > 0
+                    ? `${unreadCount} unread update${unreadCount === 1 ? "" : "s"}`
+                    : "You are all caught up"}
+                </DialogDescription>
+              </div>
+              {unreadCount > 0 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isLoading={markAllRead.isPending}
+                  onClick={() => markAllRead.mutate()}
+                >
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mark all read
+                </Button>
+              ) : null}
+            </div>
+          </DialogHeader>
+
+          <div className="mt-3 space-y-2.5">
+            {items.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-gray-200 bg-surface-subtle px-4 py-10 text-center">
+                <p className="text-sm font-medium text-black">No notifications yet</p>
+                <p className="mt-1 text-xs text-gray-700">
+                  Salary deposit confirmations, split run summaries, and transfer alerts appear
+                  here.
+                </p>
+              </div>
             ) : (
-              <span className="text-[11px] text-gray-700">All caught up</span>
+              items.map((item) => (
+                <div
+                  key={item.id}
+                  className={`rounded-xl border p-3.5 transition-colors ${
+                    item.read
+                      ? "border-gray-100 bg-white"
+                      : "border-brand-150 bg-brand-50/50"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-semibold text-black">{item.title}</p>
+                    <span className="shrink-0 text-[11px] text-gray-700">
+                      {formatRelativeTime(item.createdAt)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-800">{item.body}</p>
+                  <div className="mt-2.5 flex items-center justify-between gap-2">
+                    <span />
+                    {!item.read && item.id ? (
+                      <button
+                        type="button"
+                        onClick={() => markRead.mutate(item.id)}
+                        className="text-xs font-medium text-gray-700 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
+                      >
+                        Mark read
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ))
             )}
           </div>
-
-          {notifications.length === 0 ? (
-            <p className="py-6 text-center text-xs text-gray-700">No notifications yet.</p>
-          ) : (
-            <ul className="max-h-72 space-y-1.5 overflow-y-auto">
-              {notifications.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!item.read) markRead.mutate(item.id);
-                    }}
-                    className={cn(
-                      "w-full rounded-xl p-2.5 text-left transition-colors hover:bg-gray-50 cursor-pointer",
-                      !item.read && "bg-brand-50/50"
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs font-semibold text-black">{item.title}</p>
-                      {!item.read ? (
-                        <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-gray-700">{item.body}</p>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ) : null}
-    </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

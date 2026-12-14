@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronRight, Copy, Download, LogOut, Wallet } from "lucide-react";
+import { Download, KeyRound, Shield, UserCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
+import { z } from "zod";
 import { formatMinorToCurrency } from "@/lib/money";
 import {
   useChangePasswordMutation,
@@ -17,519 +17,572 @@ import {
   useNotificationPreferences,
   useUpdateNotificationPreferencesMutation,
 } from "@/modules/api/dashboard-tx";
-import { useWallets } from "@/modules/api/destinations";
 import { useSalaryAccount } from "@/modules/api/onboarding";
 import type { NotificationPreference, UserProfileView } from "@/modules/contracts/types";
 import { SalarySetupModal } from "@/modules/onboarding/salary-setup-modal";
 import { changePasswordSchema, type ChangePasswordFormValues } from "@/modules/validation/schemas";
+import { StatusBadge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
-import { FieldWrapper, Input } from "@/ui/primitives/input";
-import { ErrorBanner } from "@/ui/primitives/state-feedback";
-import { Tabs } from "@/ui/primitives/tabs";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  SurfaceFrame,
+} from "@/ui/primitives/card";
+import { FormFieldError, Input, Label, PasswordInput } from "@/ui/primitives/input";
+import { ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
+import { SegmentedTabs } from "@/ui/primitives/tabs";
 import { CustomerShell } from "@/ui/shells/customer-shell";
 import { PageHeader } from "@/ui/shells/page-header";
 
-const WALLET_ROW_TINTS = ["bg-wallet-mint", "bg-wallet-coral", "bg-wallet-lavender"];
+const TIMEZONE_OPTIONS = [
+  { value: "Africa/Lagos", label: "Africa/Lagos (WAT +01:00)" },
+  { value: "UTC", label: "UTC (+00:00)" },
+  { value: "Europe/London", label: "Europe/London (GMT/BST)" },
+  { value: "America/New_York", label: "America/New York (EST/EDT)" },
+] as const;
 
-function SettingsContent({ user }: { user: UserProfileView }) {
-  const router = useRouter();
-  const logoutMutation = useCustomerLogoutMutation();
+const profileSettingsSchema = z.object({
+  firstName: z.string().trim().min(2, "First name is required"),
+  lastName: z.string().trim().min(2, "Last name is required"),
+  phoneNumber: z.string().trim().optional(),
+  timezone: z.string().trim().min(1, "Select a timezone"),
+});
+
+type ProfileSettingsFormValues = z.infer<typeof profileSettingsSchema>;
+
+function ProfileFormSection({ profile }: { profile: UserProfileView }) {
   const updateProfile = useUpdateProfileMutation();
-  const changePassword = useChangePasswordMutation();
-  const { data: salaryData } = useSalaryAccount();
-  const { data: wallets = [] } = useWallets();
-  const { data: preferences } = useNotificationPreferences();
-  const updatePrefs = useUpdateNotificationPreferencesMutation();
 
-  const [salaryOpen, setSalaryOpen] = React.useState(false);
-  const [notifTab, setNotifTab] = React.useState<"email" | "inapp">("email");
-  const [showPasswordForm, setShowPasswordForm] = React.useState(false);
-  const [pwError, setPwError] = React.useState<string | null>(null);
-
-  const [firstName, setFirstName] = React.useState(user.firstName);
-  const [lastName, setLastName] = React.useState(user.lastName);
-  const [phoneNumber, setPhoneNumber] = React.useState(user.phoneNumber ?? "");
-
-  const salaryAccount = salaryData?.account ?? null;
-
-  const passwordForm = useForm<ChangePasswordFormValues>({
-    resolver: zodResolver(changePasswordSchema),
-    defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProfileSettingsFormValues>({
+    resolver: zodResolver(profileSettingsSchema),
+    defaultValues: {
+      firstName: profile.firstName ?? "",
+      lastName: profile.lastName ?? "",
+      phoneNumber: profile.phoneNumber ?? "",
+      timezone: profile.timezone || "Africa/Lagos",
+    },
   });
 
-  const handleProfileSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (values: ProfileSettingsFormValues) => {
     try {
       await updateProfile.mutateAsync({
-        firstName: firstName.trim() || user.firstName,
-        lastName: lastName.trim() || user.lastName,
-        phoneNumber: phoneNumber.trim() || null,
-        timezone: user.timezone || "Africa/Lagos",
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        phoneNumber: values.phoneNumber?.trim() || null,
+        timezone: values.timezone,
       });
-      sileo.success({ title: "Profile updated", description: "Your personal details were saved." });
+      sileo.success({
+        title: "Profile updated",
+        description: "Personal details and timezone preferences saved.",
+      });
     } catch (err) {
       sileo.error({
         title: "Could not save profile",
-        description: err instanceof Error ? err.message : "Update failed.",
+        description: err instanceof Error ? err.message : "Unable to save profile settings.",
       });
     }
   };
 
-  const handlePasswordSubmit = passwordForm.handleSubmit(async (values) => {
-    setPwError(null);
-    try {
-      await changePassword.mutateAsync({
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
-      });
-      sileo.success({ title: "Password updated", description: "Your login credentials have changed." });
-      passwordForm.reset();
-      setShowPasswordForm(false);
-    } catch (err) {
-      setPwError(err instanceof Error ? err.message : "Failed to change password.");
-    }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Personal Details &amp; Preferences</CardTitle>
+        <CardDescription>
+          Update your display name, contact number, and timezone used for payday reminders.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="settings-first-name">First Name</Label>
+              <Input
+                id="settings-first-name"
+                className="mt-1.5"
+                aria-invalid={Boolean(errors.firstName)}
+                {...register("firstName")}
+              />
+              <FormFieldError message={errors.firstName?.message} />
+            </div>
+
+            <div>
+              <Label htmlFor="settings-last-name">Last Name</Label>
+              <Input
+                id="settings-last-name"
+                className="mt-1.5"
+                aria-invalid={Boolean(errors.lastName)}
+                {...register("lastName")}
+              />
+              <FormFieldError message={errors.lastName?.message} />
+            </div>
+
+            <div>
+              <Label htmlFor="settings-email">Email Address</Label>
+              <Input
+                id="settings-email"
+                value={profile.email ?? ""}
+                disabled
+                className="mt-1.5 bg-gray-50"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="settings-phone">Phone Number</Label>
+              <Input
+                id="settings-phone"
+                className="mt-1.5"
+                placeholder="+2348034567890"
+                aria-invalid={Boolean(errors.phoneNumber)}
+                {...register("phoneNumber")}
+              />
+              <FormFieldError message={errors.phoneNumber?.message} />
+            </div>
+
+            <div>
+              <Label htmlFor="settings-timezone">Timezone</Label>
+              <select
+                id="settings-timezone"
+                className="mt-1.5 flex h-11 w-full rounded-[10px] border border-input-border bg-white px-3.5 text-sm text-black focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                {...register("timezone")}
+              >
+                {TIMEZONE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <FormFieldError message={errors.timezone?.message} />
+            </div>
+
+            <div className="flex flex-col justify-end">
+              <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-surface-subtle px-4 py-3">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-gray-800">
+                  <UserCheck className="h-4 w-4 text-brand-700" aria-hidden="true" />
+                  KYC Verification
+                </span>
+                <StatusBadge
+                  status={profile.kycStatus === "APPROVED" ? "approved" : "pending"}
+                  label={profile.kycStatus}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              isLoading={updateProfile.isPending}
+            >
+              Save Profile Changes
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function NotificationPrefsSection({ prefs }: { prefs: NotificationPreference }) {
+  const updatePrefs = useUpdateNotificationPreferencesMutation();
+  const [state, setState] = React.useState({
+    emailSalaryReceived: Boolean(prefs.emailSalaryReceived ?? true),
+    emailSplitCompleted: Boolean(prefs.emailSplitCompleted ?? true),
+    emailTransferFailed: Boolean(prefs.emailTransferFailed ?? true),
+    emailPaydayReminder: Boolean(prefs.emailPaydayReminder ?? true),
+    emailMonthlySummary: Boolean(prefs.emailMonthlySummary ?? true),
+    inAppEnabled: Boolean(prefs.inAppEnabled ?? true),
   });
 
-  const handleSignOut = async () => {
-    await logoutMutation.mutateAsync();
-    sileo.info({ title: "Signed out" });
-    router.push("/login");
-  };
-
-  const copyText = async (value: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      sileo.success({ title: `${label} copied`, description: value });
-    } catch {
-      sileo.info({ title: label, description: value });
-    }
-  };
-
-  const toggleItems: Array<{
-    key: Exclude<keyof NotificationPreference, "updatedAt">;
-    group: "email" | "inapp";
-    label: string;
-    desc: string;
-  }> = [
+  const toggleItems = [
+    {
+      key: "inAppEnabled",
+      label: "In-App Notifications",
+      desc: "Show real-time salary deposit, split, and payout alerts in your header bell and hero stack.",
+    },
     {
       key: "emailSalaryReceived",
-      group: "email",
-      label: "Salary Received Emails",
-      desc: "Notify when payroll settles into your DVA.",
+      label: "Salary Deposit Emails",
+      desc: "Receive confirmation emails whenever Paystack confirms a credit to your salary account.",
     },
     {
       key: "emailSplitCompleted",
-      group: "email",
-      label: "Split Completed Emails",
-      desc: "Send itemized summaries when split rules finish.",
+      label: "Split Execution Summaries",
+      desc: "Receive an allocation summary email after automatic or manual Run Now splits.",
     },
     {
       key: "emailTransferFailed",
-      group: "email",
-      label: "Transfer Failure Alerts",
-      desc: "Immediate alert when an external payout fails.",
+      label: "Failed Payout Alerts",
+      desc: "Immediate notification if an external beneficiary transfer fails and reverses.",
     },
     {
       key: "emailPaydayReminder",
-      group: "email",
       label: "Expected Payday Reminders",
-      desc: "Reminder around your configured payday date.",
+      desc: "Reminder 2 days before your expected monthly payday to review active split rules.",
     },
     {
       key: "emailMonthlySummary",
-      group: "email",
-      label: "Monthly Split Digest",
-      desc: "Monthly allocation rollup report.",
+      label: "Monthly Split Recap",
+      desc: "Receive a monthly digest summarizing salary allocations across your destinations.",
     },
-    {
-      key: "inAppEnabled",
-      group: "inapp",
-      label: "In-App Notification Bell",
-      desc: "Show real-time alerts inside the header bell menu.",
-    },
-  ];
+  ] as const;
 
-  const handleTogglePref = (key: Exclude<keyof NotificationPreference, "updatedAt">, checked: boolean) => {
-    if (!preferences) return;
-    updatePrefs.mutate({ ...preferences, [key]: checked });
+  const handleSave = async () => {
+    try {
+      await updatePrefs.mutateAsync(state);
+      sileo.success({
+        title: "Preferences saved",
+        description: "Notification preferences updated.",
+      });
+    } catch (err) {
+      sileo.error({
+        title: "Save failed",
+        description:
+          err instanceof Error ? err.message : "Could not save notification preferences.",
+      });
+    }
   };
 
-  const memberSince = new Date(user.createdAt).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Notification Preferences</CardTitle>
+        <CardDescription>
+          Control which transactional emails and in-app alerts PaySplit sends you.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white">
+          {toggleItems.map((item) => (
+            <label
+              key={item.key}
+              className="flex cursor-pointer items-start justify-between gap-4 p-4 hover:bg-surface-subtle"
+            >
+              <div>
+                <p className="text-sm font-semibold text-black">{item.label}</p>
+                <p className="mt-0.5 text-xs text-gray-700">{item.desc}</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={state[item.key]}
+                onChange={(e) =>
+                  setState((prev) => ({ ...prev, [item.key]: e.target.checked }))
+                }
+                className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+              />
+            </label>
+          ))}
+        </div>
+
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            isLoading={updatePrefs.isPending}
+            onClick={() => void handleSave()}
+          >
+            Save Preferences
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SettingsContent({ user }: { user: UserProfileView }) {
+  const router = useRouter();
+  const salaryQuery = useSalaryAccount();
+  const prefsQuery = useNotificationPreferences();
+  const changePassword = useChangePasswordMutation();
+  const logout = useCustomerLogoutMutation();
+
+  const [activeTab, setActiveTab] = React.useState<
+    "profile" | "salary" | "notifications" | "security"
+  >("profile");
+  const [salaryModalOpen, setSalaryModalOpen] = React.useState(false);
+  const [exportingData, setExportingData] = React.useState(false);
+
+  const {
+    register: registerPwd,
+    handleSubmit: handlePwdSubmit,
+    reset: resetPwd,
+    formState: { errors: pwdErrors },
+  } = useForm<ChangePasswordFormValues>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
   });
-  const shortAccountId = `USER-${user.id.replaceAll("-", "").slice(0, 8).toUpperCase()}`;
+
+  const salaryAccount = salaryQuery.data?.account ?? null;
+
+  const onPasswordSubmit = async (values: ChangePasswordFormValues) => {
+    try {
+      const res = await changePassword.mutateAsync({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      });
+      sileo.success({
+        title: "Password updated",
+        description: res.message ?? "Your password has been updated.",
+      });
+      resetPwd();
+    } catch (err) {
+      sileo.error({
+        title: "Password update failed",
+        description: err instanceof Error ? err.message : "Could not update password.",
+      });
+    }
+  };
+
+  const handleExportJson = async () => {
+    setExportingData(true);
+    try {
+      const response = await fetch("/api/proxy/v1/profile/export", {
+        credentials: "same-origin",
+      });
+      if (!response.ok) {
+        throw new Error(`Export failed (${response.status})`);
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = "paysplit-data-export.json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+      sileo.success({
+        title: "Data exported",
+        description: "Your JSON data archive has been downloaded.",
+      });
+    } catch (err) {
+      sileo.error({
+        title: "Export failed",
+        description: err instanceof Error ? err.message : "Failed to export data.",
+      });
+    } finally {
+      setExportingData(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout.mutateAsync();
+    } catch {
+      // ignore
+    }
+    router.replace("/login");
+  };
 
   return (
     <>
       <PageHeader
-        title="Profile & Setting"
+        title="Profile & Settings"
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
-          { label: "Profile & Setting" },
+          { label: "Settings" },
         ]}
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            isLoading={logout.isPending}
+            onClick={() => void handleLogout()}
+          >
+            Sign out
+          </Button>
+        }
       />
 
-      <div className="rounded-[24px] border border-gray-100 bg-white p-5 sm:p-6">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
-          {/* Left Sidebar matching Figma */}
-          <aside className="space-y-5">
-            <div className="bg-kpi-ice rounded-[20px] border border-brand-100/80 p-5">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gray-850 text-xl font-bold text-white">
-                  {user.firstName.slice(0, 1).toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-lg font-semibold text-black">
-                    {user.firstName} {user.lastName}
-                  </p>
-                  <p className="text-xs text-gray-700">
-                    {user.kycStatus === "APPROVED" ? "Verified KYC" : user.kycStatus.replaceAll("_", " ")}
-                  </p>
-                </div>
-              </div>
+      <SurfaceFrame className="space-y-6">
+        <SegmentedTabs
+          ariaLabel="Settings sections"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: "profile", label: "Profile" },
+            { value: "salary", label: "Salary Schedule" },
+            { value: "notifications", label: "Notifications" },
+            { value: "security", label: "Security & Data" },
+          ]}
+        />
 
-              <div className="mt-5 space-y-2 border-t border-brand-100 pt-4 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-gray-700">Account ID:</span>
-                  <button
+        {activeTab === "profile" ? <ProfileFormSection key={user.id} profile={user} /> : null}
+
+        {activeTab === "salary" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Salary Collection &amp; Payday Schedule</CardTitle>
+              <CardDescription>
+                Manage your employer, expected salary baseline, and expected payday reminder.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {salaryAccount ? (
+                <>
+                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-gray-100 bg-surface-subtle p-4 sm:grid-cols-3">
+                    <div>
+                      <p className="text-xs text-gray-700">Employer</p>
+                      <p className="mt-1 text-sm font-semibold text-black">
+                        {salaryAccount.employerName ?? "Not configured"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-700">Expected Monthly Salary</p>
+                      <p className="tabular-money mt-1 text-sm font-semibold text-black">
+                        {typeof salaryAccount.expectedSalaryMinor === "number"
+                          ? formatMinorToCurrency(salaryAccount.expectedSalaryMinor)
+                          : "Not configured"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-700">Expected Payday</p>
+                      <p className="mt-1 text-sm font-semibold text-black">
+                        {salaryAccount.nextExpectedPayday
+                          ? `${salaryAccount.nextExpectedPayday} (Day ${salaryAccount.expectedSalaryDay})`
+                          : "Not configured"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Button
                     type="button"
-                    onClick={() => void copyText(shortAccountId, "Account ID")}
-                    className="inline-flex items-center gap-1.5 font-mono font-semibold text-black hover:text-brand-600 cursor-pointer"
+                    variant="primary"
+                    size="md"
+                    onClick={() => setSalaryModalOpen(true)}
                   >
-                    {shortAccountId}
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-gray-700">Member since:</span>
-                  <span className="font-medium text-black">{memberSince}</span>
-                </div>
-              </div>
+                    Edit Salary Schedule
+                  </Button>
+                </>
+              ) : (
+                <p className="text-sm text-gray-700">
+                  Complete KYC verification on your dashboard to provision your dedicated salary
+                  account first.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
 
-              <div className="mt-4 space-y-2">
-                <Button variant="brandOutline" size="md" className="w-full" asChild>
-                  <a href="/api/proxy/v1/profile/export" download="paysplit-user-data.json">
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    Download Data JSON
-                  </a>
-                </Button>
+        {activeTab === "notifications" ? (
+          prefsQuery.isLoading ? (
+            <LoadingSkeleton rows={4} label="Loading notification preferences" />
+          ) : prefsQuery.isError || !prefsQuery.data ? (
+            <ErrorBanner
+              message="Unable to load notification preferences."
+              onRetry={() => void prefsQuery.refetch()}
+            />
+          ) : (
+            <NotificationPrefsSection key={`prefs-${user.id}`} prefs={prefsQuery.data} />
+          )
+        ) : null}
+
+        {activeTab === "security" ? (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <KeyRound className="h-4 w-4 text-brand-700" aria-hidden="true" />
+                  Change Password
+                </CardTitle>
+                <CardDescription>
+                  Updating your password revokes older refresh sessions automatically.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={handlePwdSubmit(onPasswordSubmit)}
+                  className="space-y-4"
+                  noValidate
+                >
+                  <div>
+                    <Label htmlFor="pwd-current">Current Password</Label>
+                    <PasswordInput
+                      id="pwd-current"
+                      className="mt-1.5"
+                      aria-invalid={Boolean(pwdErrors.currentPassword)}
+                      {...registerPwd("currentPassword")}
+                    />
+                    <FormFieldError message={pwdErrors.currentPassword?.message} />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="pwd-new">New Password</Label>
+                    <PasswordInput
+                      id="pwd-new"
+                      className="mt-1.5"
+                      aria-invalid={Boolean(pwdErrors.newPassword)}
+                      {...registerPwd("newPassword")}
+                    />
+                    <FormFieldError message={pwdErrors.newPassword?.message} />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="pwd-confirm">Confirm New Password</Label>
+                    <PasswordInput
+                      id="pwd-confirm"
+                      className="mt-1.5"
+                      aria-invalid={Boolean(pwdErrors.confirmPassword)}
+                      {...registerPwd("confirmPassword")}
+                    />
+                    <FormFieldError message={pwdErrors.confirmPassword?.message} />
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    isLoading={changePassword.isPending}
+                  >
+                    Update Password
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-4 w-4 text-brand-700" aria-hidden="true" />
+                  Personal Data Export
+                </CardTitle>
+                <CardDescription>
+                  Download a structured JSON copy of your PaySplit profile, wallets, masked
+                  beneficiaries, split rules, split history, and notifications.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
                 <Button
                   type="button"
                   variant="outline"
                   size="md"
-                  className="w-full"
-                  isLoading={logoutMutation.isPending}
-                  onClick={() => void handleSignOut()}
+                  isLoading={exportingData}
+                  onClick={() => void handleExportJson()}
                 >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  Sign Out
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Export My Data (JSON)
                 </Button>
-              </div>
-            </div>
-
-            {/* Account Details NUBAN Card matching Figma */}
-            <div className="rounded-[20px] border border-gray-100 bg-white p-5">
-              <h2 className="text-sm font-medium text-black">Account Details</h2>
-              <div className="mt-3 rounded-2xl border border-gray-100 bg-surface-subtle p-4">
-                <div className="flex items-center justify-between text-xs text-gray-700">
-                  <span>Account Number:</span>
-                  {salaryAccount ? (
-                    <button
-                      type="button"
-                      aria-label="Copy salary account number"
-                      onClick={() => void copyText(salaryAccount.accountNumber, "Account Number")}
-                      className="text-gray-800 hover:text-black cursor-pointer"
-                    >
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  ) : null}
-                </div>
-                <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-black">
-                  {salaryAccount ? salaryAccount.accountNumber : "Pending KYC"}
-                </p>
-                <p className="mt-3 text-[11px] text-gray-700">Account Name:</p>
-                <p className="text-xs font-semibold text-black">
-                  {salaryAccount?.accountName ?? `${user.firstName} ${user.lastName}`}
-                </p>
-                <p className="mt-2.5 text-[11px] text-gray-700">Bank Name:</p>
-                <p className="text-xs font-semibold text-black">
-                  {salaryAccount?.bankName ?? "PaySplit Virtual Bank"}
-                </p>
-              </div>
-
-              {wallets.length > 0 ? (
-                <div className="mt-5 space-y-2">
-                  <h3 className="text-sm font-medium text-black">Wallets</h3>
-                  {wallets.slice(0, 3).map((w, idx) => (
-                    <Link
-                      key={w.id}
-                      href={`/wallets/${w.id}`}
-                      className={`${WALLET_ROW_TINTS[idx % WALLET_ROW_TINTS.length]} flex items-center justify-between rounded-xl border border-gray-100 px-3.5 py-2.5 text-xs transition-opacity hover:opacity-90`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black text-white">
-                          <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-                        </span>
-                        <div>
-                          <p className="font-semibold text-black">{w.name}</p>
-                          <p className="text-[10px] text-gray-700">{w.category}</p>
-                        </div>
-                      </div>
-                      <span className="inline-flex items-center gap-1 font-semibold text-black tabular-money">
-                        {formatMinorToCurrency(w.balanceMinor, { currency: w.currencyCode })}
-                        <ChevronRight className="h-3.5 w-3.5 text-gray-600" aria-hidden="true" />
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              ) : null}
-
-              <div className="mt-5 rounded-2xl border border-gray-100 p-4 text-xs">
-                <p className="font-semibold text-black">Here to help</p>
-                <p className="mt-1 text-gray-700">
-                  Questions about your account? Our support team is available around the clock.
-                </p>
-                <Link
-                  href="/transactions"
-                  data-figma-brand="true"
-                  className="mt-2 inline-block font-semibold text-brand-500 hover:underline"
-                >
-                  View activity ledger →
-                </Link>
-              </div>
-            </div>
-          </aside>
-
-          {/* Right Main Column matching Figma */}
-          <div className="space-y-6 rounded-[20px] border border-gray-100 bg-white p-5 sm:p-6">
-            <section className="space-y-4">
-              <h2 className="text-base font-semibold text-black">Personal details</h2>
-              <form
-                onSubmit={(e) => void handleProfileSave(e)}
-                className="space-y-4 rounded-2xl border border-gray-100 p-4 sm:p-5"
-              >
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <FieldWrapper id="set-first" label="First name">
-                    <Input
-                      id="set-first"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                    />
-                  </FieldWrapper>
-                  <FieldWrapper id="set-last" label="Last name">
-                    <Input
-                      id="set-last"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                    />
-                  </FieldWrapper>
-                  <FieldWrapper id="set-email" label="Email address">
-                    <Input id="set-email" value={user.email} readOnly className="bg-surface-subtle text-gray-700" />
-                  </FieldWrapper>
-                  <FieldWrapper id="set-phone" label="Phone Number">
-                    <Input
-                      id="set-phone"
-                      value={phoneNumber}
-                      placeholder="+2348012345678"
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                    />
-                  </FieldWrapper>
-                </div>
-                <div className="flex justify-end">
-                  <Button type="submit" variant="brandOutline" size="sm" isLoading={updateProfile.isPending}>
-                    Save profile details
-                  </Button>
-                </div>
-              </form>
-            </section>
-
-            <section className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-black">Salary Income Source</h2>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="brandOutline"
-                  disabled={user.kycStatus !== "APPROVED"}
-                  onClick={() => setSalaryOpen(true)}
-                >
-                  Edit Schedule
-                </Button>
-              </div>
-              <div className="space-y-4 rounded-2xl border border-gray-100 p-4 sm:p-5">
-                <FieldWrapper id="sal-employer" label="Employer">
-                  <Input
-                    id="sal-employer"
-                    readOnly
-                    value={salaryAccount?.employerName ?? "Not configured"}
-                    className="bg-surface-subtle"
-                  />
-                </FieldWrapper>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <FieldWrapper id="sal-amount" label="Monthly Salary Amount">
-                    <Input
-                      id="sal-amount"
-                      readOnly
-                      value={
-                        salaryAccount?.expectedSalaryMinor
-                          ? formatMinorToCurrency(salaryAccount.expectedSalaryMinor, {
-                              currency: salaryAccount.currencyCode,
-                            })
-                          : "Not set"
-                      }
-                      className="bg-surface-subtle tabular-money"
-                    />
-                  </FieldWrapper>
-                  <FieldWrapper id="sal-day" label="Expected Payday Day of Month">
-                    <Input
-                      id="sal-day"
-                      readOnly
-                      value={
-                        salaryAccount?.expectedSalaryDay
-                          ? `${salaryAccount.expectedSalaryDay}th`
-                          : "Not set"
-                      }
-                      className="bg-surface-subtle"
-                    />
-                  </FieldWrapper>
-                </div>
-              </div>
-            </section>
-
-            <section id="notifications" className="space-y-4">
-              <h2 className="text-base font-semibold text-black">Notifications</h2>
-              <div className="rounded-2xl border border-gray-100 p-4 sm:p-5">
-                <Tabs
-                  ariaLabel="Notification categories"
-                  value={notifTab}
-                  onChange={(id) => setNotifTab(id as "email" | "inapp")}
-                  options={[
-                    { id: "email", label: "Email Notifications" },
-                    { id: "inapp", label: "In-App Alerts" },
-                  ]}
-                />
-
-                <div className="mt-4 divide-y divide-gray-100">
-                  {toggleItems
-                    .filter((item) => item.group === notifTab)
-                    .map((item) => {
-                      const checked = Boolean(preferences?.[item.key]);
-                      return (
-                        <div
-                          key={item.key}
-                          className="flex items-center justify-between gap-4 py-3.5"
-                        >
-                          <div>
-                            <p className="text-xs font-semibold text-black">{item.label}</p>
-                            <p className="text-[11px] text-gray-700">{item.desc}</p>
-                          </div>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={checked}
-                            aria-label={item.label}
-                            disabled={!preferences || updatePrefs.isPending}
-                            onClick={() => handleTogglePref(item.key, !checked)}
-                            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 cursor-pointer ${
-                              checked ? "bg-brand-500" : "bg-gray-200"
-                            }`}
-                          >
-                            <span
-                              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                                checked ? "translate-x-5" : "translate-x-0.5"
-                              }`}
-                            />
-                          </button>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-            </section>
-
-            <section id="security" className="space-y-4">
-              <h2 className="text-base font-semibold text-black">Security</h2>
-              <div className="rounded-2xl border border-gray-100 p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-black">Password</p>
-                    <p className="text-xs text-gray-700">Keep your PaySplit account credentials secure.</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="brandOutline"
-                    size="sm"
-                    onClick={() => setShowPasswordForm((prev) => !prev)}
-                  >
-                    {showPasswordForm ? "Cancel" : "Change password"}
-                  </Button>
-                </div>
-
-                {showPasswordForm ? (
-                  <form onSubmit={handlePasswordSubmit} noValidate className="mt-5 space-y-4 border-t border-gray-100 pt-4">
-                    {pwError ? <ErrorBanner title="Change password error" message={pwError} /> : null}
-                    <FieldWrapper
-                      id="sec-current"
-                      label="Current password"
-                      error={passwordForm.formState.errors.currentPassword?.message}
-                      required
-                    >
-                      <Input
-                        id="sec-current"
-                        type="password"
-                        allowPasswordToggle
-                        hasError={Boolean(passwordForm.formState.errors.currentPassword)}
-                        {...passwordForm.register("currentPassword")}
-                      />
-                    </FieldWrapper>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <FieldWrapper
-                        id="sec-new"
-                        label="New password"
-                        error={passwordForm.formState.errors.newPassword?.message}
-                        required
-                      >
-                        <Input
-                          id="sec-new"
-                          type="password"
-                          allowPasswordToggle
-                          hasError={Boolean(passwordForm.formState.errors.newPassword)}
-                          {...passwordForm.register("newPassword")}
-                        />
-                      </FieldWrapper>
-                      <FieldWrapper
-                        id="sec-confirm"
-                        label="Confirm new password"
-                        error={passwordForm.formState.errors.confirmPassword?.message}
-                        required
-                      >
-                        <Input
-                          id="sec-confirm"
-                          type="password"
-                          allowPasswordToggle
-                          hasError={Boolean(passwordForm.formState.errors.confirmPassword)}
-                          {...passwordForm.register("confirmPassword")}
-                        />
-                      </FieldWrapper>
-                    </div>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="md"
-                      isLoading={passwordForm.formState.isSubmitting || changePassword.isPending}
-                    >
-                      Update Password
-                    </Button>
-                  </form>
-                ) : null}
-              </div>
-            </section>
+              </CardContent>
+            </Card>
           </div>
-        </div>
-      </div>
+        ) : null}
+      </SurfaceFrame>
 
-      <SalarySetupModal open={salaryOpen} onOpenChange={setSalaryOpen} />
+      <SalarySetupModal open={salaryModalOpen} onOpenChange={setSalaryModalOpen} />
     </>
   );
 }

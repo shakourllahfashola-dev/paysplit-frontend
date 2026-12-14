@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sileo";
+import "sileo/styles.css";
 import { ApiError } from "@/lib/api/problem";
 
 function createQueryClient(): QueryClient {
@@ -36,14 +37,17 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
       <Toaster
         position="top-center"
+        theme="light"
         options={{
           fill: "#0F172A",
-          roundness: 16,
+          styles: {
+            description: "!text-white/90",
+          },
         }}
       />
+      {children}
     </QueryClientProvider>
   );
 }

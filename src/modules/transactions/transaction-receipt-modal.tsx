@@ -1,97 +1,245 @@
 "use client";
 
+import * as React from "react";
 import { Download } from "lucide-react";
+import { ApiError } from "@/lib/api/problem";
 import { formatMinorToCurrency } from "@/lib/money";
-import type { TransactionSummaryView } from "@/modules/contracts/types";
-import { Badge } from "@/ui/primitives/badge";
+import { useTransactionReceipt } from "@/modules/api/dashboard-tx";
+import { CategoryBadge, StatusBadge, type StatusBadgeVariant } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
-import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/ui/primitives/dialog";
+import { ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
+
+interface TransactionReceiptModalProps {
+  transactionId: string | null;
+  open: boolean;
+  onClose: () => void;
+}
+
+export function mapTransactionStatusToBadge(status?: string): StatusBadgeVariant {
+  switch (status) {
+    case "COMPLETED":
+    case "SUCCESS":
+      return "completed";
+    case "PENDING":
+      return "pending";
+    case "RETRYING":
+      return "retrying";
+    case "REVERSED":
+      return "reversed";
+    case "FAILED":
+      return "failed";
+    default:
+      return "draft";
+  }
+}
+
+function formatDateTime(iso?: string): string {
+  if (!iso) {
+    return "—";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+  return `${date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })} | ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
+
+function formatAccountTypeLabel(accountType: string): string {
+  return accountType
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 export function TransactionReceiptModal({
-  transaction,
+  transactionId,
   open,
-  onOpenChange,
-}: {
-  transaction: TransactionSummaryView | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  if (!transaction) return null;
+  onClose,
+}: TransactionReceiptModalProps) {
+  const receiptQuery = useTransactionReceipt(open ? transactionId : null);
+  const [downloading, setDownloading] = React.useState(false);
+  const [downloadError, setDownloadError] = React.useState<string | null>(null);
 
-  const isInflow = transaction.direction === "INFLOW" || transaction.signedAmountMinor > 0;
-  const pdfHref = `/api/proxy/v1/transactions/${encodeURIComponent(transaction.id)}/receipt.pdf`;
+  const receipt = receiptQuery.data;
+  const currency = receipt?.currencyCode ?? "NGN";
+
+  const handleDownloadPdf = async () => {
+    if (!receipt?.id) {
+      return;
+    }
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const response = await fetch(`/api/proxy/v1/transactions/${receipt.id}/receipt.pdf`, {
+        method: "GET",
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error(`Unable to download PDF receipt (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `paysplit-receipt-${receipt.referenceCode || receipt.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setDownloadError(
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : "Could not download PDF receipt."
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title="Transaction Receipt"
-        description={`Reference ${transaction.referenceCode}`}
-      >
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-gray-100 bg-kpi-gradient p-5 text-center">
-            <p className="text-xs font-medium text-gray-700">{transaction.category}</p>
-            <p className="tabular-money mt-1 text-2xl font-bold text-black">
-              {isInflow ? "+" : "-"}
-              {formatMinorToCurrency(transaction.amountMinor, { currency: transaction.currencyCode })}
-            </p>
-            <div className="mt-2 flex justify-center">
-              <Badge
-                variant={
-                  transaction.status === "COMPLETED"
-                    ? "success"
-                    : transaction.status === "FAILED"
-                      ? "danger"
-                      : "warning"
-                }
+    <Dialog open={open} onOpenChange={(nextOpen) => (!nextOpen ? onClose() : undefined)}>
+      <DialogContent className="max-h-[90vh] max-w-[560px] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Transaction Receipt</DialogTitle>
+          <DialogDescription>
+            Ledger-backed transaction summary and double-entry posting breakdown.
+          </DialogDescription>
+        </DialogHeader>
+
+        {receiptQuery.isLoading ? (
+          <LoadingSkeleton rows={4} label="Loading receipt" />
+        ) : receiptQuery.isError ? (
+          <ErrorBanner
+            message={
+              receiptQuery.error instanceof ApiError
+                ? receiptQuery.error.message
+                : "Could not load transaction receipt."
+            }
+            onRetry={() => void receiptQuery.refetch()}
+          />
+        ) : receipt ? (
+          <div className="mt-3 space-y-4">
+            <div className="bg-kpi-gradient rounded-2xl border border-brand-100 p-4 text-center">
+              <p className="text-xs font-medium text-gray-700">{receipt.description}</p>
+              <p
+                className={`tabular-money mt-1 text-2xl font-bold ${
+                  (receipt.signedAmountMinor ?? 0) >= 0 ? "text-success-text" : "text-black"
+                }`}
               >
-                {transaction.status}
-              </Badge>
+                {(receipt.signedAmountMinor ?? 0) > 0 ? "+" : ""}
+                {formatMinorToCurrency(receipt.signedAmountMinor ?? 0, { currency })}
+              </p>
+              <div className="mt-2 flex items-center justify-center gap-2">
+                <StatusBadge
+                  status={mapTransactionStatusToBadge(receipt.status)}
+                  label={receipt.status}
+                />
+                <CategoryBadge>{receipt.category}</CategoryBadge>
+              </div>
             </div>
+
+            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-surface-subtle p-4 text-xs">
+              <div>
+                <dt className="text-gray-700">Reference</dt>
+                <dd className="mt-0.5 font-mono font-semibold text-black">
+                  {receipt.referenceCode}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-700">Date</dt>
+                <dd className="mt-0.5 font-medium text-black">
+                  {formatDateTime(receipt.createdAt)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-700">Destination</dt>
+                <dd className="mt-0.5 font-medium text-black">
+                  {receipt.destinationName ?? receipt.description}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-700">Details</dt>
+                <dd className="mt-0.5 text-gray-800">{receipt.transactionType}</dd>
+              </div>
+              <div>
+                <dt className="text-gray-700">Fee</dt>
+                <dd className="tabular-money mt-0.5 font-medium text-black">
+                  {formatMinorToCurrency(0, { currency })}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-700">Provider Ref</dt>
+                <dd className="mt-0.5 font-mono text-gray-800">
+                  {receipt.providerReference ?? "Internal Ledger"}
+                </dd>
+              </div>
+            </dl>
+
+            <div>
+              <p className="mb-2 text-xs font-semibold tracking-wide text-gray-700 uppercase">
+                Double-Entry Ledger Postings
+              </p>
+              <div className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white">
+                {(receipt.ledgerEntries ?? []).map((line, idx) => (
+                  <div
+                    key={`${line.accountType}-${idx}`}
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                  >
+                    <div>
+                      <p className="font-medium text-black">
+                        {formatAccountTypeLabel(line.accountType)}
+                      </p>
+                      <p className="text-[11px] text-gray-700">{line.direction}</p>
+                    </div>
+                    <span className="tabular-money font-semibold text-black">
+                      {formatMinorToCurrency(line.amountMinor ?? 0, { currency })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {downloadError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-danger-accent/25 bg-danger-bg px-3.5 py-2 text-xs text-danger-text"
+              >
+                {downloadError}
+              </div>
+            ) : null}
           </div>
+        ) : null}
 
-          <dl className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white text-xs">
-            <div className="flex justify-between gap-4 px-4 py-2.5">
-              <dt className="text-gray-700">Description</dt>
-              <dd className="text-right font-medium text-black">{transaction.description}</dd>
-            </div>
-            <div className="flex justify-between gap-4 px-4 py-2.5">
-              <dt className="text-gray-700">Destination</dt>
-              <dd className="text-right font-medium text-black">
-                {transaction.destinationName ?? "Salary Account"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 px-4 py-2.5">
-              <dt className="text-gray-700">Timestamp</dt>
-              <dd className="text-right font-medium text-black">
-                {new Date(transaction.createdAt).toLocaleString()}
-              </dd>
-            </div>
-            {transaction.providerReference ? (
-              <div className="flex justify-between gap-4 px-4 py-2.5">
-                <dt className="text-gray-700">Provider Reference</dt>
-                <dd className="font-mono text-gray-850">{transaction.providerReference}</dd>
-              </div>
-            ) : null}
-            {transaction.failureReason ? (
-              <div className="flex justify-between gap-4 px-4 py-2.5">
-                <dt className="text-danger-text">Failure Note</dt>
-                <dd className="text-right font-medium text-danger-text">{transaction.failureReason}</dd>
-              </div>
-            ) : null}
-          </dl>
-        </div>
-
-        <ModalFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="mt-4 border-t border-gray-100 pt-4 sm:justify-between">
+          <Button type="button" variant="outline" size="md" onClick={onClose}>
             Close
           </Button>
-          <Button variant="primary" asChild>
-            <a href={pdfHref} download={`${transaction.referenceCode}.pdf`}>
+          {receipt?.id ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              isLoading={downloading}
+              onClick={() => void handleDownloadPdf()}
+            >
               <Download className="h-4 w-4" aria-hidden="true" />
               Download PDF Receipt
-            </a>
-          </Button>
-        </ModalFooter>
+            </Button>
+          ) : null}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

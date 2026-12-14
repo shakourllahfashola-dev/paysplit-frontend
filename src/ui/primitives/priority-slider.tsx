@@ -1,39 +1,51 @@
 "use client";
 
+import * as React from "react";
 import { cn } from "@/lib/cn";
 
 interface PrioritySliderProps {
-  id?: string;
   value: number;
+  onChange: (priority: number) => void;
+  id?: string;
+  label?: string;
   min?: number;
   max?: number;
-  onChange: (value: number) => void;
-  label?: string;
+  disabled?: boolean;
+  className?: string;
 }
 
+const PRIORITIES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
 export function PrioritySlider({
-  id = "priority-slider",
   value,
+  onChange,
+  id = "split-priority",
+  label = "Execution priority",
   min = 1,
   max = 10,
-  onChange,
-  label = "Execution priority (1 runs first)",
+  disabled = false,
+  className,
 }: PrioritySliderProps) {
-  const clamped = Math.min(max, Math.max(min, value));
+  const clamped = Math.min(max, Math.max(min, Math.round(value)));
   const fillPercent = max > min ? ((clamped - min) / (max - min)) * 100 : 0;
 
   return (
-    <div className="space-y-2 rounded-xl border border-gray-150 bg-surface-subtle p-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-medium text-gray-850">
-          {label}
-        </label>
-        <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
-          Priority #{clamped}
+    <div className={cn("space-y-2", className)}>
+      <div className="flex items-center justify-between text-xs font-medium text-gray-700">
+        <span>Highest ({min})</span>
+        <span className="rounded-md bg-brand-50 px-2 py-0.5 text-brand-700">
+          Priority {clamped}
         </span>
+        <span>Lowest ({max})</span>
       </div>
 
-      <div className="relative flex items-center">
+      <div className="relative flex items-center py-1">
+        <div className="pointer-events-none absolute inset-x-0 h-2 rounded-full bg-gray-100">
+          <div
+            className="h-full rounded-full bg-brand-500 transition-all"
+            style={{ width: `${fillPercent}%` }}
+          />
+        </div>
         <input
           id={id}
           type="range"
@@ -41,23 +53,30 @@ export function PrioritySlider({
           max={max}
           step={1}
           value={clamped}
-          onChange={(event) => onChange(Number(event.target.value))}
-          aria-valuemin={min}
-          aria-valuemax={max}
-          aria-valuenow={clamped}
-          style={{
-            background: `linear-gradient(to right, #33a7f5 0%, #33a7f5 ${fillPercent}%, #ebebeb ${fillPercent}%, #ebebeb 100%)`,
+          disabled={disabled}
+          aria-label={label}
+          onChange={(e) => {
+            const parsed = Number(e.target.value);
+            if (!Number.isNaN(parsed)) {
+              onChange(Math.min(max, Math.max(min, Math.round(parsed))));
+            }
           }}
-          className={cn(
-            "h-3 w-full cursor-pointer appearance-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-gray-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-sm"
-          )}
+          className="relative z-10 h-4 w-full cursor-pointer appearance-none bg-transparent accent-brand-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600 disabled:cursor-not-allowed"
         />
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-gray-700">
-        <span>1 (Highest)</span>
-        <span>5 (Standard)</span>
-        <span>10 (Lowest)</span>
+      <div className="flex justify-between px-0.5 text-[11px] text-gray-600" aria-hidden="true">
+        {PRIORITIES.map((num) => (
+          <span
+            key={num}
+            className={cn(
+              "w-4 text-center tabular-nums",
+              num === clamped ? "font-semibold text-brand-700" : ""
+            )}
+          >
+            {num}
+          </span>
+        ))}
       </div>
     </div>
   );

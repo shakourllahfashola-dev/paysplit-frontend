@@ -3,16 +3,24 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Activity, LogOut } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
-import { useAdminAuditLogs, useAdminSystemStatus } from "@/modules/api/admin";
+import { useAdminSystemStatus } from "@/modules/api/admin";
 import { useAdminChangePasswordMutation, useAdminLogoutMutation } from "@/modules/api/auth";
 import type { UserProfileView } from "@/modules/contracts/types";
 import { changePasswordSchema, type ChangePasswordFormValues } from "@/modules/validation/schemas";
-import { Badge } from "@/ui/primitives/badge";
+import { StatusBadge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
-import { FieldWrapper, Input } from "@/ui/primitives/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  SurfaceFrame,
+} from "@/ui/primitives/card";
+import { FormFieldError, Input, Label, PasswordInput } from "@/ui/primitives/input";
 import { ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import { AdminShell } from "@/ui/shells/admin-shell";
 import { PageHeader } from "@/ui/shells/page-header";
@@ -20,266 +28,281 @@ import { PageHeader } from "@/ui/shells/page-header";
 function AdminSettingsContent({ admin }: { admin: UserProfileView }) {
   const router = useRouter();
   const logoutMutation = useAdminLogoutMutation();
-  const changePassword = useAdminChangePasswordMutation();
-  const { data: systemStatus, isLoading: statusLoading } = useAdminSystemStatus();
-  const { data: auditData, isLoading: auditLoading } = useAdminAuditLogs(0, 15);
-  const auditLogs = auditData?.items ?? [];
+  const changePasswordMutation = useAdminChangePasswordMutation();
+  const systemStatusQuery = useAdminSystemStatus();
 
-  const [pwError, setPwError] = React.useState<string | null>(null);
   const passwordForm = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordSchema),
-    defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
   });
 
-  const handlePasswordSubmit = passwordForm.handleSubmit(async (values) => {
-    setPwError(null);
+  const handleLogout = async () => {
     try {
-      await changePassword.mutateAsync({
+      await logoutMutation.mutateAsync();
+    } catch {
+      // ignore
+    }
+    router.replace("/admin/login");
+  };
+
+  const onSavePassword = async (values: ChangePasswordFormValues) => {
+    try {
+      const res = await changePasswordMutation.mutateAsync({
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
       });
-      sileo.success({
-        title: "Admin password updated",
-        description: "Your admin credentials have been changed.",
-      });
       passwordForm.reset();
+      sileo.success({
+        title: "Password updated",
+        description: res.message ?? "Administrator password changed successfully.",
+      });
     } catch (err) {
-      setPwError(err instanceof Error ? err.message : "Failed to update admin password.");
+      sileo.error({
+        title: "Password change failed",
+        description: err instanceof Error ? err.message : "Unable to change administrator password.",
+      });
     }
-  });
-
-  const handleSignOut = async () => {
-    await logoutMutation.mutateAsync();
-    sileo.info({ title: "Admin signed out" });
-    router.push("/admin/login");
   };
 
+  const sys = systemStatusQuery.data;
+
   return (
-    <>
+    <div className="space-y-6">
       <PageHeader
-        title="Setting"
-        breadcrumbs={[
-          { label: "Dashboard", href: "/admin" },
-          { label: "Setting" },
-        ]}
+        title="Admin Settings"
+        subtitle={`Manage administrator credentials for ${admin.email} and monitor integration readiness.`}
+        actions={
+          <Button
+            variant="outline"
+            size="md"
+            isLoading={logoutMutation.isPending}
+            onClick={() => void handleLogout()}
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Sign out
+          </Button>
+        }
       />
 
-      <div className="rounded-[24px] border border-gray-100 bg-white p-5 sm:p-6">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
-          {/* Left Column matching Figma Admin Settings */}
-          <aside className="space-y-5">
-            <div className="bg-kpi-ice rounded-[20px] border border-brand-100/80 p-5">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gray-850 text-xl font-bold text-white">
-                  {(admin.firstName || "A").slice(0, 1).toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-lg font-semibold text-black">
-                    {admin.firstName} {admin.lastName}
-                  </p>
-                  <p className="text-xs text-gray-700">Super Admin</p>
-                </div>
-              </div>
-
-              <div className="mt-5 space-y-2 border-t border-brand-100 pt-4 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-gray-700">Account ID:</span>
-                  <span className="truncate font-medium text-black">{admin.email}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-gray-700">Created:</span>
-                  <span className="font-medium text-black">
-                    {new Date(admin.createdAt).toLocaleDateString("en-CA")}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-5">
-                <Button
-                  type="button"
-                  variant="brandOutline"
-                  size="lg"
-                  className="w-full"
-                  isLoading={logoutMutation.isPending}
-                  onClick={() => void handleSignOut()}
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  Sign Out
-                </Button>
-              </div>
-            </div>
-
-            <div className="rounded-[20px] border border-gray-100 bg-white p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-black">
-                  <Activity className="h-4 w-4 text-brand-700" aria-hidden="true" />
-                  System Health
-                </h2>
-                <Badge variant="success">Healthy</Badge>
-              </div>
-              <div className="mt-4 space-y-2 text-xs text-gray-700">
-                {statusLoading || !systemStatus ? (
-                  <LoadingSkeleton rows={2} label="Loading system status" />
-                ) : (
-                  <>
-                    <p>Paystack Configured: {systemStatus.paystackConfigured ? "Yes" : "Sandbox Fallback"}</p>
-                    <p>Dojah KYC Configured: {systemStatus.dojahConfigured ? "Yes" : "Sandbox Fallback"}</p>
-                    <p>
-                      Email Provider: {systemStatus.emailProvider} (
-                      {systemStatus.emailConfigured ? "Configured" : "Dev Log"})
-                    </p>
-                    <p>
-                      Webhooks: {systemStatus.totalWebhooksCount} total (
-                      {systemStatus.failedWebhooksCount} failed)
-                    </p>
-                  </>
-                )}
-              </div>
-            </div>
-          </aside>
-
-          {/* Right Main Column */}
-          <div className="space-y-6 rounded-[20px] border border-gray-100 bg-white p-5 sm:p-6">
-            <section className="space-y-4">
-              <h2 className="text-base font-semibold text-black">Personal details</h2>
-              <div className="grid grid-cols-1 gap-4 rounded-2xl border border-gray-100 p-4 sm:grid-cols-2 sm:p-5">
-                <FieldWrapper id="adm-first" label="First name">
-                  <Input id="adm-first" readOnly value={admin.firstName} className="bg-surface-subtle" />
-                </FieldWrapper>
-                <FieldWrapper id="adm-last" label="Last name">
-                  <Input id="adm-last" readOnly value={admin.lastName} className="bg-surface-subtle" />
-                </FieldWrapper>
-                <FieldWrapper id="adm-email" label="Email address">
-                  <Input id="adm-email" readOnly value={admin.email} className="bg-surface-subtle" />
-                </FieldWrapper>
-                <FieldWrapper id="adm-phone" label="Phone Number">
+      <SurfaceFrame>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Administrator Profile</CardTitle>
+              <CardDescription>
+                Read-only identity details associated with the active administrator session.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="admin-prof-first">First Name</Label>
                   <Input
-                    id="adm-phone"
-                    readOnly
-                    value={admin.phoneNumber ?? "Not set"}
-                    className="bg-surface-subtle"
+                    id="admin-prof-first"
+                    value={admin.firstName ?? ""}
+                    disabled
+                    className="mt-1.5 bg-gray-50"
                   />
-                </FieldWrapper>
+                </div>
+                <div>
+                  <Label htmlFor="admin-prof-last">Last Name</Label>
+                  <Input
+                    id="admin-prof-last"
+                    value={admin.lastName ?? ""}
+                    disabled
+                    className="mt-1.5 bg-gray-50"
+                  />
+                </div>
               </div>
-            </section>
 
-            <section className="space-y-4">
-              <h2 className="text-base font-semibold text-black">Security</h2>
+              <div>
+                <Label htmlFor="admin-prof-email">Email Address</Label>
+                <Input
+                  id="admin-prof-email"
+                  value={admin.email ?? ""}
+                  disabled
+                  className="mt-1.5 bg-gray-50"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="admin-prof-phone">Phone Number</Label>
+                  <Input
+                    id="admin-prof-phone"
+                    value={admin.phoneNumber ?? "Not configured"}
+                    disabled
+                    className="mt-1.5 bg-gray-50"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="admin-prof-tz">Timezone</Label>
+                  <Input
+                    id="admin-prof-tz"
+                    value={admin.timezone ?? "Africa/Lagos"}
+                    disabled
+                    className="mt-1.5 bg-gray-50"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Change Password</CardTitle>
+              <CardDescription>
+                Enforces BCrypt verification and revokes prior admin refresh tokens.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
               <form
-                onSubmit={handlePasswordSubmit}
+                onSubmit={passwordForm.handleSubmit(onSavePassword)}
                 noValidate
-                className="space-y-4 rounded-2xl border border-gray-100 p-4 sm:p-5"
+                className="space-y-4"
               >
                 <div>
-                  <p className="text-sm font-semibold text-black">Password</p>
-                  <p className="text-xs text-gray-700">Rotate seeded or active administrator password.</p>
+                  <Label htmlFor="admin-curr-pw">Current Password</Label>
+                  <div className="mt-1.5">
+                    <PasswordInput
+                      id="admin-curr-pw"
+                      autoComplete="current-password"
+                      {...passwordForm.register("currentPassword")}
+                    />
+                  </div>
+                  <FormFieldError
+                    message={passwordForm.formState.errors.currentPassword?.message}
+                  />
                 </div>
 
-                {pwError ? <ErrorBanner title="Change password error" message={pwError} /> : null}
-
-                <FieldWrapper
-                  id="adm-cur-pw"
-                  label="Current Password"
-                  error={passwordForm.formState.errors.currentPassword?.message}
-                  required
-                >
-                  <Input
-                    id="adm-cur-pw"
-                    type="password"
-                    allowPasswordToggle
-                    placeholder="Enter current password"
-                    hasError={Boolean(passwordForm.formState.errors.currentPassword)}
-                    {...passwordForm.register("currentPassword")}
-                  />
-                </FieldWrapper>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <FieldWrapper
-                    id="adm-new-pw"
-                    label="New Password"
-                    error={passwordForm.formState.errors.newPassword?.message}
-                    required
-                  >
-                    <Input
-                      id="adm-new-pw"
-                      type="password"
-                      allowPasswordToggle
-                      placeholder="Enter new password"
-                      hasError={Boolean(passwordForm.formState.errors.newPassword)}
+                <div>
+                  <Label htmlFor="admin-new-pw">New Password</Label>
+                  <div className="mt-1.5">
+                    <PasswordInput
+                      id="admin-new-pw"
+                      autoComplete="new-password"
                       {...passwordForm.register("newPassword")}
                     />
-                  </FieldWrapper>
-                  <FieldWrapper
-                    id="adm-confirm-pw"
-                    label="Confirm New Password"
-                    error={passwordForm.formState.errors.confirmPassword?.message}
-                    required
-                  >
-                    <Input
-                      id="adm-confirm-pw"
-                      type="password"
-                      allowPasswordToggle
-                      placeholder="Re-enter new password"
-                      hasError={Boolean(passwordForm.formState.errors.confirmPassword)}
+                  </div>
+                  <FormFieldError message={passwordForm.formState.errors.newPassword?.message} />
+                </div>
+
+                <div>
+                  <Label htmlFor="admin-confirm-pw">Confirm New Password</Label>
+                  <div className="mt-1.5">
+                    <PasswordInput
+                      id="admin-confirm-pw"
+                      autoComplete="new-password"
                       {...passwordForm.register("confirmPassword")}
                     />
-                  </FieldWrapper>
+                  </div>
+                  <FormFieldError
+                    message={passwordForm.formState.errors.confirmPassword?.message}
+                  />
                 </div>
 
                 <Button
                   type="submit"
                   variant="brandOutline"
-                  size="sm"
-                  isLoading={passwordForm.formState.isSubmitting || changePassword.isPending}
+                  size="md"
+                  isLoading={changePasswordMutation.isPending}
                 >
-                  Change password
+                  Update Admin Password
                 </Button>
               </form>
-            </section>
-
-            <section id="operations" className="space-y-4">
-              <h2 className="text-base font-semibold text-black">Recent Operations Audit Trail</h2>
-              <div className="rounded-2xl border border-gray-100 p-4 sm:p-5">
-                {auditLoading ? (
-                  <LoadingSkeleton rows={3} label="Loading audit log entries" />
-                ) : auditLogs.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-gray-700">No audit entries recorded yet.</p>
-                ) : (
-                  <ul className="divide-y divide-gray-100">
-                    {auditLogs.map((entry, idx) => {
-                      const id = entry.id ?? entry.ID ?? `audit-${idx}`;
-                      const action = entry.action ?? entry.Action ?? "AUDIT_EVENT";
-                      const actorRole = entry.actorRole ?? entry.ActorRole ?? "SYSTEM";
-                      const entityType = entry.entityType ?? entry.EntityType ?? "ENTITY";
-                      const entityId = entry.entityId ?? entry.EntityID ?? "";
-                      const rawDate = entry.createdAt ?? entry.CreatedAt ?? "";
-                      const parsed = rawDate ? new Date(rawDate) : null;
-                      const formattedDate =
-                        parsed && !Number.isNaN(parsed.getTime()) ? parsed.toLocaleString() : "—";
-                      return (
-                        <li
-                          key={id}
-                          className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs"
-                        >
-                          <div>
-                            <p className="font-mono font-semibold text-black">{action}</p>
-                            <p className="text-[11px] text-gray-700">
-                              {actorRole} • {entityType}
-                              {entityId ? ` (${entityId})` : ""}
-                            </p>
-                          </div>
-                          <span className="text-[11px] text-gray-700">{formattedDate}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            </section>
-          </div>
+            </CardContent>
+          </Card>
         </div>
-      </div>
-    </>
+
+        <Card id="operations" className="mt-5">
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle>Platform Integration Readiness &amp; Webhook Health</CardTitle>
+                <CardDescription>
+                  Read-only operational indicators (provider keys remain strictly server-side).
+                </CardDescription>
+              </div>
+              <ShieldCheck className="h-5 w-5 text-brand-700" aria-hidden="true" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {systemStatusQuery.isLoading ? (
+              <LoadingSkeleton rows={3} label="Loading system integration status" />
+            ) : systemStatusQuery.error || !sys ? (
+              <ErrorBanner
+                title="Unable to load system status"
+                message={
+                  systemStatusQuery.error instanceof Error
+                    ? systemStatusQuery.error.message
+                    : "Failed to check system status"
+                }
+                onRetry={() => void systemStatusQuery.refetch()}
+              />
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-surface-subtle p-3.5 text-sm">
+                    <span className="font-medium text-black">Paystack Sandbox</span>
+                    <StatusBadge
+                      status={sys.paystackConfigured ? "active" : "paused"}
+                      label={sys.paystackConfigured ? "Configured" : "Simulation"}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-surface-subtle p-3.5 text-sm">
+                    <span className="font-medium text-black">Dojah Verification</span>
+                    <StatusBadge
+                      status={sys.dojahConfigured ? "active" : "paused"}
+                      label={sys.dojahConfigured ? "Configured" : "Sandbox Mock"}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-surface-subtle p-3.5 text-sm">
+                    <span className="font-medium text-black">
+                      Email Delivery ({sys.emailProvider || "SMTP"})
+                    </span>
+                    <StatusBadge
+                      status={sys.emailConfigured ? "active" : "paused"}
+                      label={sys.emailConfigured ? "Configured" : "Console Log"}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-4">
+                  <div className="rounded-xl border border-gray-100 bg-white p-3 text-xs">
+                    <p className="text-gray-700">Default Currency / TZ</p>
+                    <p className="mt-1 font-semibold text-black">
+                      {sys.defaultCurrency} • {sys.defaultTimezone}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-gray-100 bg-white p-3 text-xs">
+                    <p className="text-gray-700">Total Webhooks</p>
+                    <p className="tabular-money mt-1 text-base font-bold text-black">
+                      {sys.totalWebhooksCount ?? 0}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-gray-100 bg-white p-3 text-xs">
+                    <p className="text-gray-700">Failed Webhooks</p>
+                    <p className="tabular-money mt-1 text-base font-bold text-black">
+                      {sys.failedWebhooksCount ?? 0}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-gray-100 bg-white p-3 text-xs">
+                    <p className="text-gray-700">Pending / Failed Transfers</p>
+                    <p className="tabular-money mt-1 text-base font-bold text-black">
+                      {(sys.pendingTransfersCount ?? 0) + (sys.failedTransfersCount ?? 0)}
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </SurfaceFrame>
+    </div>
   );
 }
 

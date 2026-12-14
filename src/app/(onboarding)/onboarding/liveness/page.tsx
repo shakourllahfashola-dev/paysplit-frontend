@@ -1,129 +1,172 @@
 "use client";
 
 import * as React from "react";
+import { Camera, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Camera, CheckCircle2, Sparkles } from "lucide-react";
 import { sileo } from "sileo";
+import { ApiError } from "@/lib/api/problem";
 import { useCurrentUser } from "@/modules/api/auth";
 import { useVerifyLivenessMutation } from "@/modules/api/onboarding";
-import type { SalaryAccountSummary } from "@/modules/contracts/types";
 import { IdentityApprovedModal } from "@/modules/onboarding/identity-approved-modal";
-import { SalarySetupModal } from "@/modules/onboarding/salary-setup-modal";
-import { Badge } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
-import { ErrorBanner } from "@/ui/primitives/state-feedback";
+import { LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import { KycFlowShell } from "@/ui/shells/kyc-flow-shell";
 
-const SAMPLE_SELFIE_BASE64 =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const FALLBACK_LIVENESS_FRAME =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 export default function OnboardingLivenessPage() {
   const router = useRouter();
-  const { data: user } = useCurrentUser();
-  const verifyLiveness = useVerifyLivenessMutation();
-  const [captured, setCaptured] = React.useState(false);
-  const [provisionedAccount, setProvisionedAccount] = React.useState<SalaryAccountSummary | null>(null);
-  const [approvedModalOpen, setApprovedModalOpen] = React.useState(false);
-  const [salaryModalOpen, setSalaryModalOpen] = React.useState(false);
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const { data: user, isLoading, error } = useCurrentUser();
+  const submitLiveness = useVerifyLivenessMutation();
+
+  const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const [cameraActive, setCameraActive] = React.useState(false);
+  const [approvedMessage, setApprovedMessage] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (error instanceof ApiError && error.status === 401) {
+      router.replace("/login");
+    }
+  }, [error, router]);
+
+  React.useEffect(() => {
+    let activeStream: MediaStream | null = null;
+    let cancelled = false;
+
+    async function enableCamera() {
+      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        activeStream = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          setCameraActive(true);
+        }
+      } catch {
+        setCameraActive(false);
+      }
+    }
+
+    void enableCamera();
+
+    return () => {
+      cancelled = true;
+      if (activeStream) {
+        activeStream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
 
   const handleCapture = async () => {
-    setServerError(null);
+    let frameData = FALLBACK_LIVENESS_FRAME;
+    if (cameraActive && videoRef.current && videoRef.current.videoWidth > 0) {
+      const canvas = document.createElement("canvas");
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(videoRef.current, 0, 0);
+        frameData = canvas.toDataURL("image/jpeg", 0.8);
+      }
+    }
+
     try {
-      const res = await verifyLiveness.mutateAsync({ selfieBase64: SAMPLE_SELFIE_BASE64 });
-      setCaptured(true);
-      setProvisionedAccount(res.salaryAccount);
-      sileo.success({
-        title: "Liveness check passed",
-        description: "Your identity is verified and your dedicated salary account is ready.",
-      });
-      setApprovedModalOpen(true);
+      const response = await submitLiveness.mutateAsync({ selfieBase64: frameData });
+      setApprovedMessage(
+        response.kyc?.failureReason ??
+          "Your identity and biometric liveness check have been authenticated by the provider."
+      );
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Liveness check failed.");
+      sileo.error({
+        title: "Liveness verification failed",
+        description: err instanceof Error ? err.message : "Biometric check could not be completed.",
+      });
     }
   };
 
+  if (isLoading || (error instanceof ApiError && error.status === 401)) {
+    return (
+      <KycFlowShell
+        currentStep="liveness"
+        userName="Loading..."
+        previousHref="/onboarding/kyc"
+      >
+        <LoadingSkeleton rows={4} label="Loading biometric liveness capture" />
+      </KycFlowShell>
+    );
+  }
+
   return (
-    <KycFlowShell
-      currentStep="liveness"
-      userName={user?.firstName ?? "Account"}
-      previousHref="/onboarding/kyc"
-    >
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-2">
+    <>
+      <KycFlowShell
+        currentStep="liveness"
+        userName={user?.firstName ?? "Account"}
+        previousHref="/onboarding/kyc"
+      >
         <div>
-          <h2 className="text-lg font-semibold text-black">Biometrics Liveness</h2>
-          <p className="mt-1 text-xs text-gray-700">
-            Center your face inside the frame under good lighting to complete verification.
+          <h2 className="text-2xl font-semibold tracking-tight text-black">
+            Biometric Liveness Verification
+          </h2>
+          <p className="mt-1.5 text-sm text-gray-700">
+            Ensure you are in good lighting. Look directly into the camera frame.
           </p>
-        </div>
-        <Badge variant={captured ? "success" : "brand"}>
-          {captured ? "Verified" : "Ready"}
-        </Badge>
-      </div>
 
-      {serverError ? <ErrorBanner title="Liveness error" message={serverError} className="mb-4" /> : null}
+          <div className="mt-6 space-y-4">
+            <div className="relative flex h-64 items-center justify-center overflow-hidden rounded-2xl border border-gray-150 bg-surface-muted sm:h-72">
+              <div className="relative flex h-48 w-48 items-center justify-center overflow-hidden rounded-full border-4 border-success-accent bg-white shadow-sm">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  aria-label="Live camera preview"
+                  className={cameraActive ? "h-full w-full object-cover" : "hidden"}
+                />
+                {!cameraActive ? (
+                  <div className="flex flex-col items-center justify-center px-4 text-center text-gray-700">
+                    <UserCheck className="h-12 w-12 text-brand-700" aria-hidden="true" />
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-gray-800">
+                      <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                      Guided capture ready
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+            </div>
 
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-surface-subtle px-6 py-10 text-center">
-        <div
-          className={`flex h-28 w-28 items-center justify-center rounded-full border-4 ${
-            captured
-              ? "border-success-accent bg-success-bg text-success-text"
-              : "border-brand-400 bg-brand-50 text-brand-700"
-          }`}
-        >
-          {captured ? (
-            <CheckCircle2 className="h-12 w-12" aria-hidden="true" />
-          ) : (
-            <Camera className="h-10 w-10" aria-hidden="true" />
-          )}
-        </div>
+            <p className="text-center text-xs font-medium text-gray-800">
+              Position your face inside the oval
+            </p>
 
-        <p className="mt-4 text-sm font-medium text-black">
-          {captured ? "Liveness check completed" : "Position face centered in camera view"}
-        </p>
-        <p className="mt-1 max-w-sm text-xs text-gray-700">
-          {captured
-            ? "Face match passed verification. Configure expected payday details to enable split previews."
-            : "We match a real-time selfie frame against your verified government record."}
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            type="button"
-            size="lg"
-            isLoading={verifyLiveness.isPending}
-            onClick={() => void handleCapture()}
-          >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            {captured ? "Re-run Check" : "Start Liveness Check"}
-          </Button>
-          {captured ? (
-            <Button type="button" variant="outline" size="lg" onClick={() => setSalaryModalOpen(true)}>
-              Configure Expected Salary
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              isLoading={submitLiveness.isPending}
+              onClick={() => void handleCapture()}
+              className="w-full"
+            >
+              Take shot
             </Button>
-          ) : null}
+          </div>
         </div>
-      </div>
+      </KycFlowShell>
 
       <IdentityApprovedModal
-        open={approvedModalOpen}
-        onOpenChange={setApprovedModalOpen}
-        salaryAccount={provisionedAccount}
-        onContinueToSalary={() => {
-          setApprovedModalOpen(false);
-          setSalaryModalOpen(true);
-        }}
-        onGoToDashboard={() => {
-          setApprovedModalOpen(false);
-          router.push("/dashboard");
-        }}
+        open={Boolean(approvedMessage)}
+        providerLabel={approvedMessage ?? undefined}
+        continueHref="/dashboard?setup=salary"
       />
-
-      <SalarySetupModal
-        open={salaryModalOpen}
-        onOpenChange={setSalaryModalOpen}
-        onSaved={() => router.push("/dashboard")}
-      />
-    </KycFlowShell>
+    </>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { AlertTriangle, RotateCcw } from "lucide-react";
-import { Button } from "@/ui/primitives/button";
+import { useEffect } from "react";
+import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
 export default function GlobalError({
   error,
@@ -11,27 +10,18 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    console.error("Unhandled route error:", error.message);
+  }, [error]);
+
   return (
-    <main
-      id="main-content"
-      className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 py-16 text-center"
-    >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-danger-bg text-danger-text">
-        <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-      </div>
-      <h1 className="text-xl font-semibold text-black">Something went wrong</h1>
-      <p className="mt-2 text-sm text-gray-700">
-        {error.message || "An unexpected error occurred while rendering this view."}
-      </p>
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <Button type="button" variant="primary" onClick={() => reset()}>
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          Try again
-        </Button>
-        <Button type="button" variant="outline" asChild>
-          <Link href="/">Return Home</Link>
-        </Button>
-      </div>
+    <main className="mx-auto flex min-h-[60vh] max-w-xl items-center px-4 py-12">
+      <ErrorBanner
+        title="Unable to load this page"
+        message="Something unexpected happened while loading PaySplit. Please try again."
+        onRetry={reset}
+        className="w-full"
+      />
     </main>
   );
 }

@@ -11,16 +11,20 @@ import { useCustomerLoginMutation } from "@/modules/api/auth";
 import { AuthCardShell } from "@/modules/auth/auth-card-shell";
 import { loginSchema, type LoginFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
-import { FieldWrapper, Input } from "@/ui/primitives/input";
-import { ErrorBanner } from "@/ui/primitives/state-feedback";
+import { FormFieldError, Input, Label, PasswordInput } from "@/ui/primitives/input";
+import { ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const loginMutation = useCustomerLoginMutation();
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
 
-  const form = useForm<LoginFormValues>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: searchParams.get("email") ?? "",
@@ -29,17 +33,13 @@ function LoginForm() {
     },
   });
 
-  const handleSubmit = form.handleSubmit(async (values) => {
-    setServerError(null);
+  const onSubmit = async (values: LoginFormValues) => {
+    setSubmitError(null);
     try {
       await loginMutation.mutateAsync({
         email: values.email,
         password: values.password,
         rememberMe: Boolean(values.rememberMe),
-      });
-      sileo.success({
-        title: "Signed in",
-        description: "Welcome back to PaySplit.",
       });
       const nextPath = searchParams.get("next");
       router.push(
@@ -49,90 +49,91 @@ function LoginForm() {
       );
     } catch (err) {
       if (err instanceof ApiError && err.code === "EMAIL_NOT_VERIFIED") {
-        router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
+        router.push(`/verify-email?email=${encodeURIComponent(values.email.trim())}`);
         return;
       }
-      setServerError(err instanceof Error ? err.message : "Invalid email or password.");
+      const message = err instanceof Error ? err.message : "Invalid email address or password.";
+      setSubmitError(message);
+      sileo.error({
+        title: "Sign in failed",
+        description: message,
+      });
     }
-  });
+  };
 
   return (
     <AuthCardShell
       title="Welcome back!"
       subtitle="Please enter your details, to log in to your account"
       footer={
-        <p>
+        <>
           Don&apos;t have an account?{" "}
           <Link
             href="/register"
-            data-figma-brand="true"
-            className="font-semibold text-brand-500 underline hover:text-brand-600"
+            className="font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-800"
           >
             Create One
           </Link>
-        </p>
+        </>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {serverError ? <ErrorBanner title="Sign in failed" message={serverError} /> : null}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {submitError ? <ErrorBanner title="Sign in failed" message={submitError} /> : null}
 
-        <FieldWrapper
-          id="login-email"
-          label="Email"
-          error={form.formState.errors.email?.message}
-          required
-        >
+        <div>
+          <Label htmlFor="login-email">Email</Label>
           <Input
             id="login-email"
             type="email"
             autoComplete="email"
             placeholder="Enter your email"
-            hasError={Boolean(form.formState.errors.email)}
-            {...form.register("email")}
+            className="mt-1.5"
+            aria-invalid={Boolean(errors.email) || undefined}
+            aria-describedby={errors.email ? "login-email-error" : undefined}
+            {...register("email")}
           />
-        </FieldWrapper>
+          <FormFieldError id="login-email-error" message={errors.email?.message} />
+        </div>
 
-        <FieldWrapper
-          id="login-password"
-          label="Password"
-          error={form.formState.errors.password?.message}
-          required
-        >
-          <Input
-            id="login-password"
-            type="password"
-            autoComplete="current-password"
-            allowPasswordToggle
-            placeholder="******"
-            hasError={Boolean(form.formState.errors.password)}
-            {...form.register("password")}
-          />
-        </FieldWrapper>
+        <div>
+          <Label htmlFor="login-password">Password</Label>
+          <div className="mt-1.5">
+            <PasswordInput
+              id="login-password"
+              autoComplete="current-password"
+              placeholder="******"
+              aria-invalid={Boolean(errors.password) || undefined}
+              aria-describedby={errors.password ? "login-password-error" : undefined}
+              {...register("password")}
+            />
+          </div>
+          <FormFieldError id="login-password-error" message={errors.password?.message} />
+        </div>
 
-        <div className="flex items-center justify-between text-xs">
-          <label className="inline-flex items-center gap-2 text-[#475467] cursor-pointer">
+        <div className="flex items-center justify-between pt-1">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-850">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-[#D0D5DD] text-brand-500 focus:ring-brand-500"
-              {...form.register("rememberMe")}
+              className="h-4 w-4 rounded border-gray-300 text-brand-700 focus:ring-brand-600"
+              {...register("rememberMe")}
             />
-            Remember for 30 days
+            <span>Remember for 30 days</span>
           </label>
           <Link
             href="/forgot-password"
-            data-figma-brand="true"
-            className="font-medium text-brand-500 hover:underline"
+            className="text-sm font-medium text-brand-700 hover:underline"
           >
             Forgot password
           </Link>
         </div>
 
-        <div className="border-t border-[#EAECF0] pt-5">
+        <div className="-mx-6 border-t border-gray-100 px-6 pt-5 sm:-mx-8 sm:px-8">
           <Button
             type="submit"
+            variant="primary"
             size="lg"
+            isLoading={loginMutation.isPending}
             className="w-full"
-            isLoading={form.formState.isSubmitting || loginMutation.isPending}
           >
             Confirm
           </Button>
@@ -144,7 +145,13 @@ function LoginForm() {
 
 export default function CustomerLoginPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-[#020508]" />}>
+    <React.Suspense
+      fallback={
+        <main className="mx-auto max-w-md px-4 py-16">
+          <LoadingSkeleton rows={4} label="Loading sign in" />
+        </main>
+      }
+    >
       <LoginForm />
     </React.Suspense>
   );

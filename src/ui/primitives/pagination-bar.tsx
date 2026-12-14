@@ -3,94 +3,72 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
+/**
+ * 0-indexed pagination bar matching MINE's visual Pagination layout.
+ */
 export function PaginationBar({
   page,
   totalPages,
   shownCount,
   totalItems,
+  entityLabel = "activity entries",
   onPageChange,
 }: {
   page: number;
   totalPages: number;
   shownCount: number;
   totalItems: number;
+  entityLabel?: string;
   onPageChange: (nextPage: number) => void;
 }) {
   const safeTotalPages = Math.max(1, totalPages);
   const current = Math.min(safeTotalPages - 1, Math.max(0, page));
-
-  const pageNumbers: number[] = [];
-  const maxVisible = Math.min(5, safeTotalPages);
-  for (let i = 0; i < maxVisible; i += 1) {
-    pageNumbers.push(i);
-  }
+  const pages = Array.from({ length: Math.min(safeTotalPages, 5) }, (_, idx) => idx);
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-100 pt-4 text-xs text-gray-700 sm:flex-row">
+    <div className="mt-4 flex flex-col items-center justify-between gap-3 text-xs text-gray-700 sm:flex-row">
       <p>
-        Showing <span className="font-medium text-gray-850">{shownCount}</span> of{" "}
-        <span className="font-medium text-gray-850">{totalItems.toLocaleString()}</span> activity entries
+        Showing {shownCount} of {totalItems.toLocaleString("en-NG")} {entityLabel}
       </p>
-
-      <div className="flex items-center gap-1.5">
+      <nav aria-label="Pagination" className="flex items-center gap-1">
         <button
           type="button"
-          aria-label="Previous page"
+          onClick={() => onPageChange(Math.max(0, current - 1))}
           disabled={current <= 0}
-          onClick={() => onPageChange(current - 1)}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          aria-label="Previous page"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-700 hover:bg-gray-50 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        {pageNumbers.map((num) => {
-          const active = num === current;
+        {pages.map((p) => {
+          const active = p === current;
           return (
             <button
-              key={num}
+              key={p}
               type="button"
+              onClick={() => onPageChange(p)}
               aria-current={active ? "page" : undefined}
-              onClick={() => onPageChange(num)}
               className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded-full text-xs transition-colors cursor-pointer",
-                active
-                  ? "bg-black font-semibold text-white"
-                  : "font-medium text-gray-700 hover:bg-gray-100 hover:text-black"
+                "inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-600",
+                active ? "bg-black text-white" : "text-gray-700 hover:bg-gray-50"
               )}
             >
-              {num + 1}
+              {p + 1}
             </button>
           );
         })}
 
-        {safeTotalPages > 5 ? (
-          <>
-            <span className="px-1 text-gray-500">…</span>
-            <button
-              type="button"
-              onClick={() => onPageChange(safeTotalPages - 1)}
-              className={cn(
-                "inline-flex h-8 w-8 items-center justify-center rounded-full text-xs transition-colors cursor-pointer",
-                current === safeTotalPages - 1
-                  ? "bg-black font-semibold text-white"
-                  : "font-medium text-gray-700 hover:bg-gray-100 hover:text-black"
-              )}
-            >
-              {safeTotalPages}
-            </button>
-          </>
-        ) : null}
-
         <button
           type="button"
-          aria-label="Next page"
+          onClick={() => onPageChange(Math.min(safeTotalPages - 1, current + 1))}
           disabled={current >= safeTotalPages - 1}
-          onClick={() => onPageChange(current + 1)}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-50 text-gray-800 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          aria-label="Next page"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-700 hover:bg-gray-50 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
-      </div>
+      </nav>
     </div>
   );
 }

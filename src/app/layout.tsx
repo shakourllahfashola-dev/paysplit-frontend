@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import type { ReactNode } from "react";
 import { AppProviders } from "@/ui/providers/app-providers";
 import "./globals.css";
 
@@ -10,32 +11,70 @@ const inter = Inter({
   display: "swap",
 });
 
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL || "https://my-paysplit.vercel.app";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#33a7f5",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
+  applicationName: "PaySplit",
   title: {
-    default: "PaySplit — Automate Your Salary Partitions",
+    default: "PaySplit — Automated Salary Distribution",
     template: "%s | PaySplit",
   },
   description:
-    "Automatically partition incoming salary deposits into purpose-built savings wallets and verified bank beneficiaries.",
+    "Automatically distribute confirmed salary payments into purpose-based Wallets and saved Beneficiaries with deterministic split rules and transparent settlement tracking.",
+  keywords: [
+    "PaySplit",
+    "salary splitter",
+    "automated salary distribution",
+    "payroll wallet",
+    "personal finance",
+    "Nigeria fintech",
+    "split rules",
+    "beneficiary transfers",
+  ],
+  authors: [{ name: "PaySplit" }],
+  creator: "PaySplit",
+  publisher: "PaySplit",
+  openGraph: {
+    type: "website",
+    locale: "en_NG",
+    siteName: "PaySplit",
+    title: "PaySplit — Automated Salary Distribution",
+    description:
+      "Automatically distribute confirmed salary payments into purpose-based Wallets and saved Beneficiaries.",
+  },
+  twitter: {
+    card: "summary",
+    title: "PaySplit — Automated Salary Distribution",
+    description:
+      "Automatically distribute confirmed salary payments into purpose-based Wallets and saved Beneficiaries.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#33A7F5",
-  width: "device-width",
-  initialScale: 1,
-};
-
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" className={inter.variable}>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:outline-2 focus:outline-offset-2 focus:outline-brand-600"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-brand-600 focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
         >
           Skip to main content
         </a>
-        <AppProviders>{children}</AppProviders>
+        <AppProviders>
+          <div id="main-content">{children}</div>
+        </AppProviders>
       </body>
     </html>
   );

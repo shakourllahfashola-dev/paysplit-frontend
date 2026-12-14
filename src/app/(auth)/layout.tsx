@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function AuthGroupLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen bg-[#020508]">{children}</div>;
+  return <div className="min-h-screen bg-muted/30">{children}</div>;
 }

@@ -2,344 +2,426 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronRight, Eye, Search, Upload } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Coins, Eye, Receipt } from "lucide-react";
 import { formatMinorToCurrency } from "@/lib/money";
+import { formatAdminDate, mapAdminKycBadge, mapAdminOperationBadge } from "@/modules/admin/utils";
 import { useAdminOverview } from "@/modules/api/admin";
-import type { UserProfileView } from "@/modules/contracts/types";
+import { StatusBadge } from "@/ui/primitives/badge";
+import { Button } from "@/ui/primitives/button";
+import { Card, CardContent, CardHeader, CardTitle, KpiCard, SurfaceFrame } from "@/ui/primitives/card";
+import { SearchInput } from "@/ui/primitives/input";
+import { EmptyState, ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import {
-  ActivityDirectionIcon,
-  formatFigmaShortDate,
-} from "@/ui/primitives/activity-row-helpers";
-import { Badge } from "@/ui/primitives/badge";
-import { Card, CardContent } from "@/ui/primitives/card";
-import { ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
-import {
-  DataTable,
-  DataTableBody,
-  DataTableCell,
-  DataTableHead,
-  DataTableHeaderCell,
-  DataTableRow,
+  ResponsiveDataView,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/ui/primitives/table";
 import { AdminShell } from "@/ui/shells/admin-shell";
+import { PageHeader } from "@/ui/shells/page-header";
 
-function getTimeGreeting(): string {
-  const hour = new Date().getHours();
+function getGreeting(date = new Date()): string {
+  const hour = date.getHours();
   if (hour < 12) return "Good Morning";
   if (hour < 17) return "Good Afternoon";
   return "Good Evening";
 }
 
-function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
+function getFormattedToday(date = new Date()): string {
+  const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
+  const month = date.toLocaleDateString("en-US", { month: "long" });
+  const day = date.getDate();
+  const year = date.getFullYear();
+  return `${weekday}, ${month} ${day}, ${year}`;
+}
+
+function AdminOverviewContent({ adminName }: { adminName: string }) {
   const { data: overview, isLoading, error, refetch } = useAdminOverview();
-  const [userSearch, setUserSearch] = React.useState("");
-  const [paySearch, setPaySearch] = React.useState("");
+  const [userQuery, setUserQuery] = React.useState("");
+  const [paymentQuery, setPaymentQuery] = React.useState("");
 
-  const formattedToday = new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date());
-
-  const recentUsers = (overview?.recentUsers ?? []).filter((u) => {
-    if (!userSearch.trim()) return true;
-    const q = userSearch.toLowerCase();
-    return (
-      u.firstName.toLowerCase().includes(q) ||
-      u.lastName.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q)
+  const recentUsers = React.useMemo(() => {
+    const list = overview?.recentUsers ?? [];
+    const q = userQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (u) =>
+        `${u.firstName ?? ""} ${u.lastName ?? ""}`.toLowerCase().includes(q) ||
+        (u.email ?? "").toLowerCase().includes(q)
     );
-  });
+  }, [overview?.recentUsers, userQuery]);
 
-  const recentPayments = (overview?.recentSalaryPayments ?? []).filter((p) => {
-    if (!paySearch.trim()) return true;
-    const q = paySearch.toLowerCase();
-    return (
-      p.customerName.toLowerCase().includes(q) ||
-      p.customerEmail.toLowerCase().includes(q) ||
-      p.id.toLowerCase().includes(q)
+  const recentPayments = React.useMemo(() => {
+    const list = overview?.recentSalaryPayments ?? [];
+    const q = paymentQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (p) =>
+        (p.customerName ?? "").toLowerCase().includes(q) ||
+        (p.customerEmail ?? "").toLowerCase().includes(q) ||
+        (p.id ?? "").toLowerCase().includes(q)
     );
-  });
+  }, [overview?.recentSalaryPayments, paymentQuery]);
 
-  const verificationRate =
+  const verificationRatePercent =
     overview && overview.totalUsers > 0
       ? Math.round((overview.verifiedUsers / overview.totalUsers) * 100)
       : 0;
+  const pendingOrFailedTransfers =
+    (overview?.pendingTransfersCount ?? 0) + (overview?.failedTransfersCount ?? 0);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-medium tracking-[-0.02em] text-black">
-          {getTimeGreeting()}, {admin.firstName || "Admin"}!
-        </h1>
-        <p className="mt-1 text-xs text-gray-700">{formattedToday}</p>
-      </div>
+      <PageHeader
+        title={`${getGreeting()}, ${adminName}!`}
+        subtitle={getFormattedToday()}
+        actions={
+          <Button variant="primary" size="md" asChild>
+            <Link href="/admin/pay-in">
+              <Coins className="h-4 w-4" aria-hidden="true" />
+              Trigger Test Pay-In
+            </Link>
+          </Button>
+        }
+      />
 
       {isLoading ? (
-        <LoadingSkeleton rows={4} label="Loading admin operations overview" />
+        <LoadingSkeleton rows={6} label="Loading platform overview metrics" />
       ) : error || !overview ? (
         <ErrorBanner
-          title="Could not load admin overview"
-          message={error instanceof Error ? error.message : "Failed to fetch overview metrics."}
+          title="Unable to load admin overview"
+          message={error instanceof Error ? error.message : "Failed to fetch overview metrics"}
           onRetry={() => void refetch()}
         />
       ) : (
         <>
-          {/* 4 Ice-Blue KPI Cards matching Figma Admin Overview */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
-              <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
-                <div className="flex items-center justify-between text-xs text-gray-800">
-                  <span>Total Users</span>
-                  <ChevronRight className="h-4 w-4 text-gray-500" aria-hidden="true" />
-                </div>
-                <p className="tabular-money mt-3 text-3xl font-bold text-black">
-                  {overview.totalUsers}
-                </p>
-                <div className="mt-3 flex items-center justify-between text-[11px]">
-                  <span className="text-gray-700">Enrolled Employees</span>
-                  <Link
-                    href="/admin/users"
-                    data-figma-brand="true"
-                    className="font-semibold text-brand-500 hover:underline"
-                  >
+          <section aria-label="Platform key metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiCard
+              label="Total Users"
+              value={(overview.totalUsers ?? 0).toLocaleString("en-NG")}
+              href="/admin/users"
+              hrefLabel="Browse registered users"
+              footer={
+                <div className="flex items-center justify-between gap-2">
+                  <span>Registered customers</span>
+                  <Link href="/admin/users" className="font-medium text-brand-700 hover:underline">
                     Browse/view all
                   </Link>
                 </div>
-              </CardContent>
-            </Card>
+              }
+            />
 
-            <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
-              <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
-                <div className="flex items-center justify-between text-xs text-gray-800">
-                  <span>Verified Users</span>
-                  <ChevronRight className="h-4 w-4 text-gray-500" aria-hidden="true" />
-                </div>
-                <p className="tabular-money mt-3 text-3xl font-bold text-black">
-                  {overview.verifiedUsers}
-                </p>
-                <p className="mt-3 text-[11px] text-gray-700">
-                  {verificationRate}% verification rate
-                </p>
-              </CardContent>
-            </Card>
+            <KpiCard
+              label="Verified Users"
+              value={(overview.verifiedUsers ?? 0).toLocaleString("en-NG")}
+              href="/admin/users?kycStatus=APPROVED"
+              hrefLabel="View verified users"
+              footer={<span>{verificationRatePercent}% verification rate</span>}
+            />
 
-            <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
-              <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
-                <div className="flex items-center justify-between text-xs text-gray-800">
-                  <span>Pending Verification</span>
-                  <ChevronRight className="h-4 w-4 text-gray-500" aria-hidden="true" />
-                </div>
-                <p className="tabular-money mt-3 text-3xl font-bold text-black">
-                  {overview.pendingVerificationUsers}
-                </p>
-                <p className="mt-3 text-[11px] text-gray-700">Pending compliance ID review</p>
-              </CardContent>
-            </Card>
+            <KpiCard
+              label="Pending Verification"
+              value={(overview.pendingVerificationUsers ?? 0).toLocaleString("en-NG")}
+              href="/admin/users?kycStatus=PENDING_REVIEW"
+              hrefLabel="Review pending verifications"
+              footer={<span>Pending compliance ID review</span>}
+            />
 
-            <Card className="bg-kpi-ice rounded-[14px] border-[#E6F1FC]">
-              <CardContent className="flex h-full flex-col justify-between pt-5 pb-4">
-                <div className="flex items-center justify-between text-xs text-gray-800">
-                  <span>Total Salary Paid</span>
-                  <ChevronRight className="h-4 w-4 text-gray-500" aria-hidden="true" />
-                </div>
-                <p className="tabular-money mt-3 text-3xl font-bold text-black">
-                  {formatMinorToCurrency(overview.totalSalaryPaidMinor)}
-                </p>
-                <p className="mt-3 text-[11px] text-gray-700">
-                  {overview.failedWebhooksCount} failed webhooks • {overview.pendingTransfersCount} pending
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+            <KpiCard
+              label="Total Salary Paid"
+              value={formatMinorToCurrency(overview.totalSalaryPaidMinor ?? 0, {
+                showDecimals: false,
+              })}
+              href="/admin/transactions"
+              hrefLabel="View platform ledger"
+              footer={
+                <span>
+                  {formatMinorToCurrency(overview.totalVolumeProcessedMinor ?? 0, {
+                    showDecimals: false,
+                  })}{" "}
+                  total volume processed
+                </span>
+              }
+            />
+          </section>
 
-          {/* 2-Column Activity Panels matching Figma Admin Overview */}
-          <div className="rounded-[24px] border border-gray-100 bg-white p-5 sm:p-6">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              {/* Recent Users Panel */}
-              <div className="flex flex-col justify-between rounded-[20px] border border-gray-100 bg-white p-4 sm:p-5">
-                <div>
-                  <div className="mb-4 flex items-center justify-between gap-3">
-                    <h2 className="text-base font-medium text-black">Recent Users</h2>
-                    <div className="relative">
-                      <Search
-                        className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-gray-500"
-                        aria-hidden="true"
-                      />
-                      <input
-                        type="search"
-                        aria-label="Search recent users"
-                        value={userSearch}
-                        onChange={(e) => setUserSearch(e.target.value)}
-                        placeholder="Search"
-                        className="h-9 w-36 rounded-[10px] border border-[#E5E7EB] bg-white pr-3 pl-8 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-44"
-                      />
-                    </div>
-                  </div>
-
-                  {recentUsers.length === 0 ? (
-                    <p className="py-10 text-center text-xs text-gray-700">No customers found.</p>
-                  ) : (
-                    <DataTable>
-                      <DataTableHead>
-                        <DataTableRow>
-                          <DataTableHeaderCell>Employee</DataTableHeaderCell>
-                          <DataTableHeaderCell>Joined</DataTableHeaderCell>
-                          <DataTableHeaderCell>Verification</DataTableHeaderCell>
-                          <DataTableHeaderCell>Status</DataTableHeaderCell>
-                          <DataTableHeaderCell className="text-right">Action</DataTableHeaderCell>
-                        </DataTableRow>
-                      </DataTableHead>
-                      <DataTableBody>
-                        {recentUsers.slice(0, 7).map((u) => (
-                          <DataTableRow key={u.id}>
-                            <DataTableCell>
-                              <p className="font-medium text-black">
-                                {u.firstName} {u.lastName}
-                              </p>
-                              <p className="max-w-[140px] truncate text-[11px] text-gray-700">
-                                {u.email}
-                              </p>
-                            </DataTableCell>
-                            <DataTableCell className="text-xs text-gray-700 whitespace-nowrap">
-                              {formatFigmaShortDate(u.createdAt)}
-                            </DataTableCell>
-                            <DataTableCell className="text-xs font-medium text-gray-850">
-                              {u.kycStatus === "APPROVED" ? "Verified" : u.kycStatus.replaceAll("_", " ")}
-                            </DataTableCell>
-                            <DataTableCell>
-                              <Badge variant={u.active ? "success" : "danger"}>
-                                {u.active ? "Active" : "Suspended"}
-                              </Badge>
-                            </DataTableCell>
-                            <DataTableCell className="text-right">
-                              <Link
-                                href={`/admin/users/${u.id}`}
-                                aria-label={`Inspect ${u.firstName} ${u.lastName}`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 hover:text-black"
-                              >
-                                <Eye className="h-4 w-4" aria-hidden="true" />
-                              </Link>
-                            </DataTableCell>
-                          </DataTableRow>
-                        ))}
-                      </DataTableBody>
-                    </DataTable>
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-center justify-between text-xs text-gray-700">
-                  <span>Showing {Math.min(7, recentUsers.length)} of {overview.totalUsers} activity entries</span>
-                  <Link
-                    href="/admin/users"
-                    data-figma-brand="true"
-                    className="inline-flex items-center gap-0.5 font-semibold text-brand-500 hover:underline"
-                  >
-                    View Full List
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* Recent Salary Payment Panel */}
-              <div className="flex flex-col justify-between rounded-[20px] border border-gray-100 bg-white p-4 sm:p-5">
-                <div>
-                  <div className="mb-4 flex items-center justify-between gap-3">
-                    <h2 className="text-base font-medium text-black">Recent Salary payment</h2>
-                    <div className="relative">
-                      <Search
-                        className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-gray-500"
-                        aria-hidden="true"
-                      />
-                      <input
-                        type="search"
-                        aria-label="Search recent salary payments"
-                        value={paySearch}
-                        onChange={(e) => setPaySearch(e.target.value)}
-                        placeholder="Search"
-                        className="h-9 w-36 rounded-[10px] border border-[#E5E7EB] bg-white pr-3 pl-8 text-xs text-black placeholder:text-gray-500 focus:border-brand-500 focus:outline-none sm:w-44"
-                      />
-                    </div>
-                  </div>
-
-                  {recentPayments.length === 0 ? (
-                    <p className="py-10 text-center text-xs text-gray-700">
-                      No settled salary pay-ins recorded yet.
-                    </p>
-                  ) : (
-                    <DataTable>
-                      <DataTableHead>
-                        <DataTableRow>
-                          <DataTableHeaderCell>Employee</DataTableHeaderCell>
-                          <DataTableHeaderCell>Pay ID</DataTableHeaderCell>
-                          <DataTableHeaderCell>Status</DataTableHeaderCell>
-                          <DataTableHeaderCell className="text-right">Amount</DataTableHeaderCell>
-                          <DataTableHeaderCell className="text-right">Action</DataTableHeaderCell>
-                        </DataTableRow>
-                      </DataTableHead>
-                      <DataTableBody>
-                        {recentPayments.slice(0, 7).map((pay) => (
-                          <DataTableRow key={pay.id}>
-                            <DataTableCell>
-                              <div className="flex items-center gap-2">
-                                <ActivityDirectionIcon kind="wallet" />
-                                <div className="min-w-0">
-                                  <p className="truncate font-medium text-black">
-                                    {pay.customerName}
-                                  </p>
-                                  <p className="max-w-[120px] truncate text-[11px] text-gray-700">
-                                    {pay.customerEmail}
-                                  </p>
-                                </div>
-                              </div>
-                            </DataTableCell>
-                            <DataTableCell className="font-mono text-xs text-gray-700">
-                              pay-{pay.id.slice(0, 6)}
-                            </DataTableCell>
-                            <DataTableCell>
-                              <Badge variant={pay.status === "FAILED" ? "danger" : "success"}>
-                                {pay.status === "SETTLED" || pay.status === "COMPLETED"
-                                  ? "Completed"
-                                  : pay.status}
-                              </Badge>
-                            </DataTableCell>
-                            <DataTableCell
-                              data-figma-brand="true"
-                              className="tabular-money text-right font-semibold text-brand-500"
-                            >
-                              {formatMinorToCurrency(pay.amountMinor, { currency: pay.currencyCode })}
-                            </DataTableCell>
-                            <DataTableCell className="text-right">
-                              <Link
-                                href="/admin/transactions"
-                                aria-label={`Inspect ${pay.customerName} payment`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-700 hover:bg-gray-100 hover:text-black"
-                              >
-                                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                              </Link>
-                            </DataTableCell>
-                          </DataTableRow>
-                        ))}
-                      </DataTableBody>
-                    </DataTable>
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-center justify-between text-xs text-gray-700">
-                  <span>Showing {Math.min(7, recentPayments.length)} salary settlement entries</span>
-                  <Link
-                    href="/admin/transactions"
-                    data-figma-brand="true"
-                    className="inline-flex items-center gap-0.5 font-semibold text-brand-500 hover:underline"
-                  >
-                    View Full Ledger
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
+          {pendingOrFailedTransfers > 0 || (overview.failedWebhooksCount ?? 0) > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning-accent/30 bg-warning-bg px-4 py-3 text-sm text-gray-900">
+              <span>
+                Attention needed: {pendingOrFailedTransfers} pending/failed transfers and{" "}
+                {overview.failedWebhooksCount ?? 0} failed webhook events.
+              </span>
+              <Link
+                href="/admin/settings#operations"
+                className="font-medium text-brand-700 hover:underline"
+              >
+                Inspect system health
+              </Link>
             </div>
-          </div>
+          ) : null}
+
+          <SurfaceFrame>
+            <div className="grid gap-5 lg:grid-cols-2">
+              <Card>
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <CardTitle>Recent Users</CardTitle>
+                  <div className="w-full sm:w-52">
+                    <SearchInput
+                      aria-label="Search recent users"
+                      placeholder="Search"
+                      value={userQuery}
+                      onChange={(e) => setUserQuery(e.target.value)}
+                    />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {recentUsers.length === 0 ? (
+                    <EmptyState
+                      title="No matching customers"
+                      description="Registered customers will appear here once they sign up."
+                    />
+                  ) : (
+                    <ResponsiveDataView
+                      desktopTable={
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead className="px-2.5">Customer</TableHead>
+                              <TableHead className="px-2.5">Joined</TableHead>
+                              <TableHead className="px-2.5">Verification</TableHead>
+                              <TableHead className="px-2.5">Status</TableHead>
+                              <TableHead className="px-2.5 text-right">Action</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {recentUsers.map((u) => {
+                              const kycBadge = mapAdminKycBadge(u.kycStatus);
+                              return (
+                                <TableRow key={u.id}>
+                                  <TableCell className="px-2.5 py-2.5">
+                                    <div className="max-w-[140px] truncate font-medium text-black">
+                                      {u.firstName} {u.lastName}
+                                    </div>
+                                    <div className="max-w-[140px] truncate text-xs text-gray-700">
+                                      {u.email}
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="px-2.5 py-2.5 whitespace-nowrap text-xs text-gray-700">
+                                    {formatAdminDate(u.createdAt)}
+                                  </TableCell>
+                                  <TableCell className="px-2.5 py-2.5">
+                                    <StatusBadge status={kycBadge.variant} label={kycBadge.label} />
+                                  </TableCell>
+                                  <TableCell className="px-2.5 py-2.5">
+                                    <StatusBadge
+                                      status={u.active ? "active" : "failed"}
+                                      label={u.active ? "Active" : "Suspended"}
+                                    />
+                                  </TableCell>
+                                  <TableCell className="px-2.5 py-2.5 text-right">
+                                    <Link
+                                      href={`/admin/users/${u.id}`}
+                                      aria-label={`Inspect ${u.firstName} ${u.lastName}`}
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-150 bg-white text-gray-700 hover:bg-gray-50 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
+                                    >
+                                      <Eye className="h-4 w-4" aria-hidden="true" />
+                                    </Link>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      }
+                      mobileCards={
+                        <div className="space-y-3">
+                          {recentUsers.map((u) => {
+                            const kycBadge = mapAdminKycBadge(u.kycStatus);
+                            return (
+                              <Link
+                                key={u.id}
+                                href={`/admin/users/${u.id}`}
+                                className="block rounded-xl border border-gray-100 bg-white p-3.5 transition-colors hover:bg-surface-subtle"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <p className="font-medium text-black">
+                                      {u.firstName} {u.lastName}
+                                    </p>
+                                    <p className="text-xs text-gray-700">{u.email}</p>
+                                  </div>
+                                  <StatusBadge status={kycBadge.variant} label={kycBadge.label} />
+                                </div>
+                                <div className="mt-2 flex items-center justify-between text-xs text-gray-700">
+                                  <span>Joined {formatAdminDate(u.createdAt)}</span>
+                                  <span className="font-medium text-brand-700">Inspect →</span>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      }
+                    />
+                  )}
+
+                  <div className="mt-4 flex items-center justify-between text-xs text-gray-700">
+                    <span>
+                      Showing {recentUsers.length} of{" "}
+                      {(overview.totalUsers ?? 0).toLocaleString("en-NG")} registered users
+                    </span>
+                    <Link
+                      href="/admin/users"
+                      className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"
+                    >
+                      View Full List
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <CardTitle>Recent Salary Payments</CardTitle>
+                  <div className="w-full sm:w-52">
+                    <SearchInput
+                      aria-label="Search recent salary payments"
+                      placeholder="Search"
+                      value={paymentQuery}
+                      onChange={(e) => setPaymentQuery(e.target.value)}
+                    />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {recentPayments.length === 0 ? (
+                    <EmptyState
+                      title="No salary deposits recorded"
+                      description="Confirmed Paystack pay-ins and admin test salary deposits will appear here."
+                      action={
+                        <Button variant="brandOutline" size="sm" asChild>
+                          <Link href="/admin/pay-in">Run Test Pay-In</Link>
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <ResponsiveDataView
+                      desktopTable={
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead className="px-2.5">Customer</TableHead>
+                              <TableHead className="px-2.5">Pay ID</TableHead>
+                              <TableHead className="px-2.5">Status</TableHead>
+                              <TableHead className="px-2.5 text-right">Amount</TableHead>
+                              <TableHead className="px-2.5 text-right">Action</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {recentPayments.map((p) => {
+                              const statusBadge = mapAdminOperationBadge(p.status);
+                              return (
+                                <TableRow key={p.id}>
+                                  <TableCell className="px-2.5 py-2.5">
+                                    <div className="flex items-center gap-2">
+                                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                                        <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </span>
+                                      <div className="min-w-0">
+                                        <div className="max-w-[110px] truncate font-medium text-black">
+                                          {p.customerName}
+                                        </div>
+                                        <div className="max-w-[110px] truncate text-xs text-gray-700">
+                                          {p.customerEmail}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="px-2.5 py-2.5 font-mono text-xs whitespace-nowrap text-gray-850">
+                                    {p.id.slice(0, 10)}
+                                  </TableCell>
+                                  <TableCell className="px-2.5 py-2.5">
+                                    <StatusBadge
+                                      status={statusBadge.variant}
+                                      label={statusBadge.label}
+                                    />
+                                  </TableCell>
+                                  <TableCell className="tabular-money px-2.5 py-2.5 text-right font-semibold whitespace-nowrap text-brand-700">
+                                    {formatMinorToCurrency(p.amountMinor ?? 0, {
+                                      currency: p.currencyCode ?? "NGN",
+                                      showDecimals: false,
+                                    })}
+                                  </TableCell>
+                                  <TableCell className="px-2.5 py-2.5 text-right">
+                                    <Link
+                                      href={`/admin/users/${p.userId}`}
+                                      aria-label={`Inspect payment for ${p.customerName}`}
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-150 bg-white text-gray-700 hover:bg-gray-50 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
+                                    >
+                                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                                    </Link>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      }
+                      mobileCards={
+                        <div className="space-y-3">
+                          {recentPayments.map((p) => {
+                            const statusBadge = mapAdminOperationBadge(p.status);
+                            return (
+                              <Link
+                                key={p.id}
+                                href={`/admin/users/${p.userId}`}
+                                className="block rounded-xl border border-gray-100 bg-white p-3.5 transition-colors hover:bg-surface-subtle"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <p className="font-medium text-black">{p.customerName}</p>
+                                    <p className="font-mono text-xs text-gray-700">
+                                      {p.id.slice(0, 10)}
+                                    </p>
+                                  </div>
+                                  <span className="tabular-money font-semibold text-brand-700">
+                                    {formatMinorToCurrency(p.amountMinor ?? 0, {
+                                      currency: p.currencyCode ?? "NGN",
+                                      showDecimals: false,
+                                    })}
+                                  </span>
+                                </div>
+                                <div className="mt-2 flex items-center justify-between text-xs text-gray-700">
+                                  <StatusBadge
+                                    status={statusBadge.variant}
+                                    label={statusBadge.label}
+                                  />
+                                  <span>{formatAdminDate(p.receivedAt)}</span>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      }
+                    />
+                  )}
+
+                  <div className="mt-4 flex items-center justify-between text-xs text-gray-700">
+                    <span>Showing {recentPayments.length} recent salary credits</span>
+                    <Link
+                      href="/admin/transactions"
+                      className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline"
+                    >
+                      View Full Ledger
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </SurfaceFrame>
         </>
       )}
     </div>
@@ -347,5 +429,9 @@ function AdminOverviewContent({ admin }: { admin: UserProfileView }) {
 }
 
 export default function AdminOverviewPage() {
-  return <AdminShell>{(admin) => <AdminOverviewContent admin={admin} />}</AdminShell>;
+  return (
+    <AdminShell>
+      {(admin) => <AdminOverviewContent adminName={admin.firstName ?? "Admin"} />}
+    </AdminShell>
+  );
 }

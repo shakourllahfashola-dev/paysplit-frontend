@@ -4,23 +4,27 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Circle } from "lucide-react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
 import { ApiError } from "@/lib/api/problem";
 import { useRegisterMutation } from "@/modules/api/auth";
 import { AuthCardShell } from "@/modules/auth/auth-card-shell";
 import { registerSchema, type RegisterFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
-import { FieldWrapper, Input, SelectField } from "@/ui/primitives/input";
+import { FormFieldError, Input, Label, PasswordInput } from "@/ui/primitives/input";
 import { ErrorBanner } from "@/ui/primitives/state-feedback";
 
-export default function RegisterPage() {
+export default function CustomerRegisterPage() {
   const router = useRouter();
   const registerMutation = useRegisterMutation();
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
 
-  const form = useForm<RegisterFormValues>({
+  const {
+    register,
+    setError,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       firstName: "",
@@ -33,15 +37,8 @@ export default function RegisterPage() {
     },
   });
 
-  const passwordVal = useWatch({ control: form.control, name: "password" }) ?? "";
-  const checks = [
-    { label: "8+ characters", ok: passwordVal.length >= 8 },
-    { label: "Uppercase & lowercase", ok: /[A-Z]/.test(passwordVal) && /[a-z]/.test(passwordVal) },
-    { label: "At least one number", ok: /\d/.test(passwordVal) },
-  ];
-
-  const handleSubmit = form.handleSubmit(async (values) => {
-    setServerError(null);
+  const onSubmit = async (values: RegisterFormValues) => {
+    setSubmitError(null);
     try {
       await registerMutation.mutateAsync({
         firstName: values.firstName,
@@ -51,184 +48,144 @@ export default function RegisterPage() {
         confirmPassword: values.confirmPassword,
       });
       sileo.success({
-        title: "Verification code sent",
-        description: `Check ${values.email} for your 6-digit OTP.`,
+        title: "Account created",
+        description: "We sent a 6-digit verification code to your email.",
       });
-      router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
+      router.push(`/verify-email?email=${encodeURIComponent(values.email.trim())}`);
     } catch (err) {
       if (err instanceof ApiError && err.fieldErrors) {
         for (const [field, msg] of Object.entries(err.fieldErrors)) {
           if (field in values) {
-            form.setError(field as keyof RegisterFormValues, { message: msg });
+            setError(field as keyof RegisterFormValues, { message: msg });
           }
         }
       }
-      setServerError(err instanceof Error ? err.message : "Could not create account.");
+      const message = err instanceof Error ? err.message : "Unable to create your account.";
+      setSubmitError(message);
+      sileo.error({
+        title: "Registration failed",
+        description: message,
+      });
     }
-  });
+  };
 
   return (
     <AuthCardShell
       title="Create an account"
       subtitle="Enter your details to create your PaySplit account"
       footer={
-        <p>
+        <>
           Already have an account?{" "}
           <Link
             href="/login"
-            data-figma-brand="true"
-            className="font-semibold text-brand-500 underline hover:text-brand-600"
+            className="font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-800"
           >
             Sign in
           </Link>
-        </p>
+        </>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {serverError ? <ErrorBanner title="Registration error" message={serverError} /> : null}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {submitError ? <ErrorBanner title="Registration failed" message={submitError} /> : null}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FieldWrapper
-            id="reg-first-name"
-            label="First name"
-            error={form.formState.errors.firstName?.message}
-            required
-          >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="register-first-name">First Name</Label>
             <Input
-              id="reg-first-name"
-              placeholder="Adaeze"
-              hasError={Boolean(form.formState.errors.firstName)}
-              {...form.register("firstName")}
+              id="register-first-name"
+              autoComplete="given-name"
+              placeholder="Enter first name"
+              className="mt-1.5"
+              aria-invalid={Boolean(errors.firstName) || undefined}
+              aria-describedby={errors.firstName ? "register-first-name-error" : undefined}
+              {...register("firstName")}
             />
-          </FieldWrapper>
+            <FormFieldError id="register-first-name-error" message={errors.firstName?.message} />
+          </div>
 
-          <FieldWrapper
-            id="reg-last-name"
-            label="Last name"
-            error={form.formState.errors.lastName?.message}
-            required
-          >
+          <div>
+            <Label htmlFor="register-last-name">Last Name</Label>
             <Input
-              id="reg-last-name"
-              placeholder="Okafor"
-              hasError={Boolean(form.formState.errors.lastName)}
-              {...form.register("lastName")}
+              id="register-last-name"
+              autoComplete="family-name"
+              placeholder="Enter last name"
+              className="mt-1.5"
+              aria-invalid={Boolean(errors.lastName) || undefined}
+              aria-describedby={errors.lastName ? "register-last-name-error" : undefined}
+              {...register("lastName")}
             />
-          </FieldWrapper>
+            <FormFieldError id="register-last-name-error" message={errors.lastName?.message} />
+          </div>
         </div>
 
-        <FieldWrapper
-          id="reg-email"
-          label="Email address"
-          error={form.formState.errors.email?.message}
-          required
-        >
+        <div>
+          <Label htmlFor="register-email">Email</Label>
           <Input
-            id="reg-email"
+            id="register-email"
             type="email"
             autoComplete="email"
-            placeholder="adaeze@company.ng"
-            hasError={Boolean(form.formState.errors.email)}
-            {...form.register("email")}
+            placeholder="Enter your email"
+            className="mt-1.5"
+            aria-invalid={Boolean(errors.email) || undefined}
+            aria-describedby={errors.email ? "register-email-error" : undefined}
+            {...register("email")}
           />
-        </FieldWrapper>
-
-        <FieldWrapper
-          id="reg-country"
-          label="Country"
-          error={form.formState.errors.countryCode?.message}
-          required
-        >
-          <SelectField id="reg-country" {...form.register("countryCode")}>
-            <option value="NG">Nigeria (NGN • Dedicated Virtual Account)</option>
-            <option value="GB">United Kingdom</option>
-            <option value="US">United States</option>
-            <option value="CA">Canada</option>
-            <option value="GH">Ghana</option>
-          </SelectField>
-        </FieldWrapper>
-
-        <FieldWrapper
-          id="reg-password"
-          label="Password"
-          error={form.formState.errors.password?.message}
-          required
-        >
-          <Input
-            id="reg-password"
-            type="password"
-            allowPasswordToggle
-            placeholder="Create a strong password"
-            hasError={Boolean(form.formState.errors.password)}
-            {...form.register("password")}
-          />
-        </FieldWrapper>
-
-        <ul className="space-y-1 rounded-xl bg-surface-subtle p-3">
-          {checks.map((check) => (
-            <li key={check.label} className="flex items-center gap-2 text-[11px]">
-              {check.ok ? (
-                <Check className="h-3.5 w-3.5 text-success-text" aria-hidden="true" />
-              ) : (
-                <Circle className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
-              )}
-              <span className={check.ok ? "font-medium text-success-text" : "text-gray-700"}>
-                {check.label}
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <FieldWrapper
-          id="reg-confirm-password"
-          label="Confirm password"
-          error={form.formState.errors.confirmPassword?.message}
-          required
-        >
-          <Input
-            id="reg-confirm-password"
-            type="password"
-            allowPasswordToggle
-            placeholder="Repeat your password"
-            hasError={Boolean(form.formState.errors.confirmPassword)}
-            {...form.register("confirmPassword")}
-          />
-        </FieldWrapper>
-
-        <div className="space-y-1">
-          <label className="flex items-start gap-2.5 text-xs text-gray-700 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-700"
-              {...form.register("acceptTerms")}
-            />
-            <span>
-              I agree to the{" "}
-              <Link href="/terms" className="font-medium text-brand-700 hover:underline">
-                Terms
-              </Link>{" "}
-              and{" "}
-              <Link href="/privacy" className="font-medium text-brand-700 hover:underline">
-                Privacy Policy
-              </Link>
-              .
-            </span>
-          </label>
-          {form.formState.errors.acceptTerms ? (
-            <p role="alert" className="text-xs font-medium text-danger-text">
-              {form.formState.errors.acceptTerms.message}
-            </p>
-          ) : null}
+          <FormFieldError id="register-email-error" message={errors.email?.message} />
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          isLoading={form.formState.isSubmitting || registerMutation.isPending}
-        >
-          Create Account
-        </Button>
+        <div>
+          <Label htmlFor="register-password">Password</Label>
+          <div className="mt-1.5">
+            <PasswordInput
+              id="register-password"
+              autoComplete="new-password"
+              placeholder="Create a strong password"
+              aria-invalid={Boolean(errors.password) || undefined}
+              aria-describedby={
+                errors.password
+                  ? "register-password-hint register-password-error"
+                  : "register-password-hint"
+              }
+              {...register("password")}
+            />
+          </div>
+          <p id="register-password-hint" className="mt-1 text-xs text-gray-700">
+            At least 8 characters with uppercase, lowercase, and a number.
+          </p>
+          <FormFieldError id="register-password-error" message={errors.password?.message} />
+        </div>
+
+        <div>
+          <Label htmlFor="register-confirm-password">Confirm Password</Label>
+          <div className="mt-1.5">
+            <PasswordInput
+              id="register-confirm-password"
+              autoComplete="new-password"
+              placeholder="Re-enter your password"
+              aria-invalid={Boolean(errors.confirmPassword) || undefined}
+              aria-describedby={
+                errors.confirmPassword ? "register-confirm-password-error" : undefined
+              }
+              {...register("confirmPassword")}
+            />
+          </div>
+          <FormFieldError
+            id="register-confirm-password-error"
+            message={errors.confirmPassword?.message}
+          />
+        </div>
+
+        <div className="-mx-6 border-t border-gray-100 px-6 pt-5 sm:-mx-8 sm:px-8">
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            isLoading={registerMutation.isPending}
+            className="w-full"
+          >
+            Confirm
+          </Button>
+        </div>
       </form>
     </AuthCardShell>
   );

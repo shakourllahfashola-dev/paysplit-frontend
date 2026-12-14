@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: {
-    default: "PaySplit Admin Portal",
+    default: "Admin Overview",
     template: "%s | PaySplit Admin",
   },
+  description:
+    "PaySplit internal operations portal for customer verification, salary pay-in simulation, and ledger monitoring.",
   robots: {
     index: false,
     follow: false,
@@ -13,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPortalLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen bg-white">{children}</div>;
+  return <div className="min-h-screen bg-background">{children}</div>;
 }

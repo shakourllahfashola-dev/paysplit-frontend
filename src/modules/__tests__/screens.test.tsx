@@ -117,10 +117,9 @@ describe("PaySplit integrated screens", () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Good (Morning|Afternoon|Evening), Adaeze!/i)).toBeInTheDocument();
-      expect(screen.getByText("Expected Next Payday")).toBeInTheDocument();
+      expect(screen.getByText("Expected Next Split Run")).toBeInTheDocument();
     });
-    expect(screen.getByText("Expected")).toBeInTheDocument();
-    expect(screen.getByText("9940182736")).toBeInTheDocument();
+    expect(screen.getByText(/9940182736/)).toBeInTheDocument();
   });
 
   it("renders Split Rules overview from API", async () => {
@@ -221,8 +220,8 @@ describe("PaySplit integrated screens", () => {
     renderWithQuery(<AdminTestPayInPage />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Admin Test Pay-In" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Test Salary Pay-In" })).toBeInTheDocument();
+      expect(screen.getByText("No Admin Test Runs")).toBeInTheDocument();
     });
-    expect(screen.getByText("No Admin Test Runs Yet")).toBeInTheDocument();
   });
 });

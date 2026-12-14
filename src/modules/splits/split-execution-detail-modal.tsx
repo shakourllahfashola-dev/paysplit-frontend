@@ -1,119 +1,219 @@
 "use client";
 
-import { formatMinorToCurrency } from "@/lib/money";
+import { formatBpsToPercent, formatMinorToCurrency } from "@/lib/money";
 import { useSplitExecutionDetail } from "@/modules/api/splits";
-import { Badge } from "@/ui/primitives/badge";
+import { CategoryBadge, StatusBadge, type StatusBadgeVariant } from "@/ui/primitives/badge";
 import { Button } from "@/ui/primitives/button";
-import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/ui/primitives/dialog";
 import { ErrorBanner, LoadingSkeleton } from "@/ui/primitives/state-feedback";
+
+interface SplitExecutionDetailModalProps {
+  executionId: string | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function mapExecutionStatusToBadge(status?: string): StatusBadgeVariant {
+  switch (status) {
+    case "COMPLETED":
+    case "SUCCEEDED":
+      return "completed";
+    case "PARTIALLY_COMPLETED":
+      return "partially_completed";
+    case "IN_PROGRESS":
+    case "PENDING":
+      return "pending";
+    case "FAILED":
+      return "failed";
+    default:
+      return "draft";
+  }
+}
+
+export function mapItemStatusToBadge(status?: string): StatusBadgeVariant {
+  switch (status) {
+    case "COMPLETED":
+    case "SUCCEEDED":
+      return "completed";
+    case "PENDING":
+    case "PENDING_TRANSFER":
+      return "pending";
+    case "RETRYING":
+      return "retrying";
+    case "SKIPPED_INSUFFICIENT_FUNDS":
+      return "skipped";
+    case "REVERSED":
+      return "reversed";
+    case "FAILED":
+      return "failed";
+    default:
+      return "draft";
+  }
+}
+
+function formatDateTime(iso?: string | null): string {
+  if (!iso) {
+    return "—";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+  return `${date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })} | ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
 
 export function SplitExecutionDetailModal({
   executionId,
   open,
   onOpenChange,
-}: {
-  executionId: string | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const { data: execution, isLoading, error, refetch } = useSplitExecutionDetail(
-    open ? executionId : null
-  );
+}: SplitExecutionDetailModalProps) {
+  const detailQuery = useSplitExecutionDetail(open ? executionId : null);
+  const detail = detailQuery.data;
+  const currency = detail?.currencyCode ?? "NGN";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title="Split Execution Breakdown"
-        description={
-          execution
-            ? `Executed ${new Date(execution.startedAt).toLocaleString()} • Trigger: ${execution.triggerType.replaceAll("_", " ")}`
-            : "Loading split breakdown..."
-        }
-      >
-        {isLoading ? (
-          <LoadingSkeleton rows={3} label="Loading execution items" />
-        ) : error ? (
+      <DialogContent className="max-h-[90vh] max-w-[640px] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Split Execution Breakdown</DialogTitle>
+          <DialogDescription>
+            Immutable audit snapshot of rule evaluation, allocations, and external payouts.
+          </DialogDescription>
+        </DialogHeader>
+
+        {detailQuery.isLoading ? (
+          <LoadingSkeleton rows={4} label="Loading split execution details" />
+        ) : detailQuery.isError ? (
           <ErrorBanner
-            title="Failed to load execution details"
-            message={error instanceof Error ? error.message : "Could not fetch breakdown."}
-            onRetry={() => void refetch()}
+            message={
+              detailQuery.error instanceof Error
+                ? detailQuery.error.message
+                : "Could not load execution details."
+            }
+            onRetry={() => void detailQuery.refetch()}
           />
-        ) : execution ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-gray-100 bg-surface-subtle p-3 text-xs">
+        ) : detail ? (
+          <div className="mt-3 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-150 bg-surface-subtle p-4">
               <div>
-                <p className="text-gray-700">Base Salary</p>
-                <p className="tabular-money font-bold text-black">
-                  {formatMinorToCurrency(execution.baseSalaryMinor, {
-                    currency: execution.currencyCode,
-                  })}
+                <p className="text-xs font-medium text-gray-700">
+                  {detail.triggerType === "AUTOMATIC_PAYIN"
+                    ? "Automatic Salary Pay-In"
+                    : "Manual Run Now"}
+                </p>
+                <p className="mt-0.5 text-xs text-gray-700">
+                  Started {formatDateTime(detail.startedAt)}
                 </p>
               </div>
-              <div>
-                <p className="text-gray-700">Allocated</p>
-                <p className="tabular-money font-bold text-brand-700">
-                  {formatMinorToCurrency(execution.totalAllocatedMinor, {
-                    currency: execution.currencyCode,
-                  })}
+              <StatusBadge
+                status={mapExecutionStatusToBadge(detail.status)}
+                label={detail.status?.replaceAll("_", " ")}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-gray-100 bg-white p-3.5">
+                <p className="text-xs text-gray-700">Base Deposit</p>
+                <p className="tabular-money mt-1 text-sm font-bold text-black">
+                  {formatMinorToCurrency(detail.baseSalaryMinor ?? 0, { currency })}
                 </p>
               </div>
-              <div>
-                <p className="text-gray-700">Remainder</p>
-                <p className="tabular-money font-bold text-black">
-                  {formatMinorToCurrency(execution.remainderMinor, {
-                    currency: execution.currencyCode,
-                  })}
+              <div className="rounded-xl border border-gray-100 bg-white p-3.5">
+                <p className="text-xs text-gray-700">Total Allocated</p>
+                <p className="tabular-money mt-1 text-sm font-bold text-brand-700">
+                  {formatMinorToCurrency(detail.totalAllocatedMinor ?? 0, { currency })}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gray-100 bg-white p-3.5">
+                <p className="text-xs text-gray-700">Remainder</p>
+                <p className="tabular-money text-success-text mt-1 text-sm font-bold">
+                  {formatMinorToCurrency(detail.remainderMinor ?? 0, { currency })}
                 </p>
               </div>
             </div>
 
-            <ul className="space-y-2">
-              {execution.items.map((item) => (
-                <li
+            {detail.failureReason ? (
+              <div className="rounded-xl border border-danger-accent/25 bg-danger-bg px-3.5 py-2.5 text-xs text-danger-text">
+                {detail.failureReason}
+              </div>
+            ) : null}
+
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold tracking-wide text-gray-700 uppercase">
+                Evaluated Rules ({(detail.items ?? []).length})
+              </p>
+
+              {(detail.items ?? []).map((item) => (
+                <div
                   key={item.id}
-                  className="flex flex-col gap-2 rounded-xl border border-gray-100 p-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                  className="rounded-xl border border-gray-100 bg-white p-3.5"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-black">
-                        #{item.priority} {item.ruleName}
-                      </span>
-                      <Badge
-                        variant={
-                          item.status === "SUCCEEDED"
-                            ? "success"
-                            : item.status === "FAILED"
-                              ? "danger"
-                              : "warning"
-                        }
-                      >
-                        {item.status.replaceAll("_", " ")}
-                      </Badge>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold text-brand-700">
+                          P{item.priority}
+                        </span>
+                        <span className="text-sm font-semibold text-black">{item.ruleName}</span>
+                        <CategoryBadge>
+                          {item.destinationType === "WALLET" ? "Wallet" : "Beneficiary"}
+                        </CategoryBadge>
+                      </div>
+                      <p className="mt-1 text-xs text-gray-700">
+                        {item.destinationName} • {item.destinationSubtitle}
+                      </p>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-gray-700">{item.destinationSubtitle}</p>
-                    {item.skipOrFailureReason ? (
-                      <p className="mt-1 text-[11px] text-danger-text">{item.skipOrFailureReason}</p>
+
+                    <div className="text-right">
+                      <p className="tabular-money text-sm font-bold text-black">
+                        {formatMinorToCurrency(item.allocatedAmountMinor ?? 0, { currency })}
+                      </p>
+                      <StatusBadge
+                        status={mapItemStatusToBadge(item.status)}
+                        label={item.status?.replaceAll("_", " ")}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-gray-50 pt-2 text-[11px] text-gray-700">
+                    <span>
+                      Rule:{" "}
+                      {item.allocationType === "PERCENTAGE"
+                        ? formatBpsToPercent(item.allocationValue)
+                        : formatMinorToCurrency(item.allocationValue ?? 0, { currency })}{" "}
+                      (Requested{" "}
+                      {formatMinorToCurrency(item.requestedAmountMinor ?? 0, { currency })})
+                    </span>
+                    {item.transferProviderReference ? (
+                      <span className="font-mono">Ref: {item.transferProviderReference}</span>
                     ) : null}
                   </div>
 
-                  <div className="text-right">
-                    <span className="tabular-money font-semibold text-black">
-                      {formatMinorToCurrency(item.allocatedAmountMinor || item.requestedAmountMinor, {
-                        currency: execution.currencyCode,
-                      })}
-                    </span>
-                  </div>
-                </li>
+                  {item.skipOrFailureReason ? (
+                    <p className="mt-1.5 text-xs text-warning-text">{item.skipOrFailureReason}</p>
+                  ) : null}
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         ) : null}
 
-        <ModalFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="mt-4 border-t border-gray-100 pt-4">
+          <Button type="button" variant="outline" size="md" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-        </ModalFooter>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

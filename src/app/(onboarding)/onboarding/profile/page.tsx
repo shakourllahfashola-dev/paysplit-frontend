@@ -1,182 +1,223 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useRouter } from "next/navigation";
+import { useForm, useWatch } from "react-hook-form";
 import { sileo } from "sileo";
+import { z } from "zod";
+import { ApiError } from "@/lib/api/problem";
 import { useCurrentUser } from "@/modules/api/auth";
-import {
-  useOnboardingStatus,
-  useSaveOnboardingProfileMutation,
-} from "@/modules/api/onboarding";
-import { onboardingProfileSchema, type OnboardingProfileValues } from "@/modules/validation/schemas";
+import { useSaveOnboardingProfileMutation } from "@/modules/api/onboarding";
 import { Button } from "@/ui/primitives/button";
-import { FieldWrapper, Input, SelectField } from "@/ui/primitives/input";
-import { ErrorBanner } from "@/ui/primitives/state-feedback";
+import { FormFieldError, Input, Label } from "@/ui/primitives/input";
+import { LoadingSkeleton } from "@/ui/primitives/state-feedback";
 import { KycFlowShell } from "@/ui/shells/kyc-flow-shell";
 
-const COUNTRY_DEFAULTS: Record<string, { currencyCode: string; timezone: string }> = {
-  NG: { currencyCode: "NGN", timezone: "Africa/Lagos" },
-  GB: { currencyCode: "NGN", timezone: "Europe/London" },
-  US: { currencyCode: "NGN", timezone: "America/New_York" },
-  CA: { currencyCode: "NGN", timezone: "America/Toronto" },
-  GH: { currencyCode: "NGN", timezone: "Africa/Accra" },
-};
+const COUNTRY_OPTIONS = [
+  { code: "NG", name: "Nigeria", dialCode: "+234", currencyCode: "NGN", timezone: "Africa/Lagos" },
+  {
+    code: "GB",
+    name: "United Kingdom",
+    dialCode: "+44",
+    currencyCode: "NGN",
+    timezone: "Europe/London",
+  },
+  {
+    code: "US",
+    name: "United States",
+    dialCode: "+1",
+    currencyCode: "NGN",
+    timezone: "America/New_York",
+  },
+  {
+    code: "GH",
+    name: "Ghana",
+    dialCode: "+233",
+    currencyCode: "NGN",
+    timezone: "Africa/Accra",
+  },
+  {
+    code: "KE",
+    name: "Kenya",
+    dialCode: "+254",
+    currencyCode: "NGN",
+    timezone: "Africa/Nairobi",
+  },
+] as const;
+
+type CountryOption = (typeof COUNTRY_OPTIONS)[number];
+
+function findCountryOption(code: string | undefined): CountryOption {
+  return COUNTRY_OPTIONS.find((item) => item.code === code) ?? COUNTRY_OPTIONS[0];
+}
+
+function normalizePhoneWithDialCode(dialCode: string, localPhone: string): string {
+  const cleanDial = dialCode.startsWith("+") ? dialCode : `+${dialCode}`;
+  const digitsOnly = localPhone.replace(/[^\d]/g, "").replace(/^0+/, "");
+  return `${cleanDial}${digitsOnly}`;
+}
+
+const profileBasicsSchema = z.object({
+  countryCode: z.string().min(2, "Select your country"),
+  dialCode: z.string().min(2, "Select dialing code"),
+  localPhone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[\s()-]/g, ""))
+    .refine((v) => /^\d{7,14}$/.test(v), "Enter a valid mobile phone number (7–14 digits)"),
+});
+
+type ProfileBasicsFormValues = z.infer<typeof profileBasicsSchema>;
 
 export default function OnboardingProfilePage() {
   const router = useRouter();
-  const { data: user } = useCurrentUser();
-  const { data: onboarding } = useOnboardingStatus();
-  const saveProfile = useSaveOnboardingProfileMutation();
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const { data: user, isLoading, error } = useCurrentUser();
+  const updateProfile = useSaveOnboardingProfileMutation();
 
-  const initialCountry = (["NG", "GB", "US", "CA", "GH"].includes(onboarding?.countryCode ?? "")
-    ? onboarding?.countryCode
-    : "NG") as OnboardingProfileValues["countryCode"];
-
-  const form = useForm<OnboardingProfileValues>({
-    resolver: zodResolver(onboardingProfileSchema),
-    values: {
-      firstName: user?.firstName ?? "",
-      lastName: user?.lastName ?? "",
-      countryCode: initialCountry,
-      phoneNumber: onboarding?.phoneNumber ?? user?.phoneNumber ?? "+2348091234567",
-      dateOfBirth: "1995-04-18",
-      residentialAddress: "14 Admiralty Way, Lekki Phase 1, Lagos",
+  const {
+    register,
+    control,
+    setValue,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProfileBasicsFormValues>({
+    resolver: zodResolver(profileBasicsSchema),
+    defaultValues: {
+      countryCode: "NG",
+      dialCode: "+234",
+      localPhone: "",
     },
   });
 
-  const handleSubmit = form.handleSubmit(async (values) => {
-    setServerError(null);
-    const meta = COUNTRY_DEFAULTS[values.countryCode] ?? {
-      currencyCode: "NGN",
-      timezone: "Africa/Lagos",
-    };
-    try {
-      await saveProfile.mutateAsync({
-        countryCode: values.countryCode,
-        phoneNumber: values.phoneNumber,
-        currencyCode: meta.currencyCode,
-        timezone: meta.timezone,
-      });
-      sileo.success({
-        title: "Profile saved",
-        description: "Proceed to identity document verification.",
-      });
-      router.push(`/onboarding/kyc?country=${values.countryCode}`);
-    } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Failed to save onboarding profile.");
+  const selectedCountryCode = useWatch({ control, name: "countryCode" });
+
+  React.useEffect(() => {
+    if (error instanceof ApiError && error.status === 401) {
+      router.replace("/login");
     }
-  });
+  }, [error, router]);
+
+  React.useEffect(() => {
+    if (!user) {
+      return;
+    }
+    const country = findCountryOption(user.countryCode ?? "NG");
+    const rawPhone = user.phoneNumber ?? "";
+    const strippedLocal = rawPhone.startsWith(country.dialCode)
+      ? rawPhone.slice(country.dialCode.length)
+      : rawPhone.replace(/^\+/, "");
+    reset({
+      countryCode: country.code,
+      dialCode: country.dialCode,
+      localPhone: strippedLocal,
+    });
+  }, [reset, user]);
+
+  const onCountryChange = (nextCode: string) => {
+    const country = findCountryOption(nextCode);
+    setValue("countryCode", country.code, { shouldValidate: true });
+    setValue("dialCode", country.dialCode, { shouldValidate: true });
+  };
+
+  const onSubmit = async (values: ProfileBasicsFormValues) => {
+    const country = findCountryOption(values.countryCode);
+    const fullPhone = normalizePhoneWithDialCode(values.dialCode, values.localPhone);
+    try {
+      await updateProfile.mutateAsync({
+        countryCode: country.code,
+        phoneNumber: fullPhone,
+        currencyCode: country.currencyCode,
+        timezone: country.timezone,
+      });
+      router.push("/onboarding/kyc");
+    } catch (err) {
+      sileo.error({
+        title: "Could not save profile",
+        description: err instanceof Error ? err.message : "Unable to save your profile details.",
+      });
+    }
+  };
+
+  if (isLoading || (error instanceof ApiError && error.status === 401)) {
+    return (
+      <KycFlowShell currentStep="profile" userName="Loading...">
+        <LoadingSkeleton rows={4} label="Loading profile basics" />
+      </KycFlowShell>
+    );
+  }
 
   return (
     <KycFlowShell currentStep="profile" userName={user?.firstName ?? "Account"}>
-      <div className="mb-6">
-        <h2 className="text-lg font-semibold text-black">Profile Basics</h2>
-        <p className="mt-1 text-xs text-gray-700">
-          Confirm your legal name, residence country, and contact phone number.
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight text-black">Profile Basics</h2>
+        <p className="mt-1.5 text-sm text-gray-700">
+          Select your operating region and default currency for salary processing.
         </p>
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-5">
+          <div>
+            <Label htmlFor="profile-country">Country</Label>
+            <select
+              id="profile-country"
+              value={selectedCountryCode}
+              onChange={(e) => onCountryChange(e.target.value)}
+              className="mt-1.5 flex h-11 w-full rounded-[10px] border border-input-border bg-white px-3.5 text-sm text-black transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            >
+              {COUNTRY_OPTIONS.map((country) => (
+                <option key={country.code} value={country.code}>
+                  {country.name}
+                </option>
+              ))}
+            </select>
+            <FormFieldError id="profile-country-error" message={errors.countryCode?.message} />
+          </div>
+
+          <div>
+            <Label htmlFor="profile-phone">Mobile Phone Number</Label>
+            <div className="mt-1.5 flex overflow-hidden rounded-[10px] border border-input-border bg-white focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
+              <label htmlFor="profile-dial-code" className="sr-only">
+                Country dialing code
+              </label>
+              <select
+                id="profile-dial-code"
+                className="border-r border-input-border bg-white px-3 text-sm font-medium text-gray-800 focus:outline-none"
+                {...register("dialCode")}
+              >
+                {COUNTRY_OPTIONS.map((country) => (
+                  <option key={country.code} value={country.dialCode}>
+                    {country.dialCode}
+                  </option>
+                ))}
+              </select>
+              <Input
+                id="profile-phone"
+                type="tel"
+                autoComplete="tel-national"
+                placeholder="803 456 7890"
+                className="h-11 rounded-none border-0 focus:ring-0"
+                aria-invalid={Boolean(errors.localPhone) || undefined}
+                aria-describedby={errors.localPhone ? "profile-phone-error" : undefined}
+                {...register("localPhone")}
+              />
+            </div>
+            <FormFieldError id="profile-phone-error" message={errors.localPhone?.message} />
+          </div>
+
+          <div className="pt-4">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={updateProfile.isPending}
+              className="w-full"
+            >
+              Continue
+            </Button>
+          </div>
+        </form>
       </div>
-
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {serverError ? <ErrorBanner title="Save failed" message={serverError} /> : null}
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FieldWrapper
-            id="ob-first"
-            label="First name"
-            error={form.formState.errors.firstName?.message}
-            required
-          >
-            <Input
-              id="ob-first"
-              hasError={Boolean(form.formState.errors.firstName)}
-              {...form.register("firstName")}
-            />
-          </FieldWrapper>
-          <FieldWrapper
-            id="ob-last"
-            label="Last name"
-            error={form.formState.errors.lastName?.message}
-            required
-          >
-            <Input
-              id="ob-last"
-              hasError={Boolean(form.formState.errors.lastName)}
-              {...form.register("lastName")}
-            />
-          </FieldWrapper>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FieldWrapper
-            id="ob-country"
-            label="Country of residence"
-            error={form.formState.errors.countryCode?.message}
-            required
-          >
-            <SelectField id="ob-country" {...form.register("countryCode")}>
-              <option value="NG">Nigeria (NG)</option>
-              <option value="GB">United Kingdom (GB)</option>
-              <option value="US">United States (US)</option>
-              <option value="CA">Canada (CA)</option>
-              <option value="GH">Ghana (GH)</option>
-            </SelectField>
-          </FieldWrapper>
-
-          <FieldWrapper
-            id="ob-phone"
-            label="Phone number"
-            error={form.formState.errors.phoneNumber?.message}
-            required
-          >
-            <Input
-              id="ob-phone"
-              placeholder="+2348012345678"
-              hasError={Boolean(form.formState.errors.phoneNumber)}
-              {...form.register("phoneNumber")}
-            />
-          </FieldWrapper>
-        </div>
-
-        <FieldWrapper
-          id="ob-dob"
-          label="Date of birth"
-          error={form.formState.errors.dateOfBirth?.message}
-          required
-        >
-          <Input
-            id="ob-dob"
-            type="date"
-            hasError={Boolean(form.formState.errors.dateOfBirth)}
-            {...form.register("dateOfBirth")}
-          />
-        </FieldWrapper>
-
-        <FieldWrapper
-          id="ob-address"
-          label="Residential address"
-          error={form.formState.errors.residentialAddress?.message}
-          required
-        >
-          <Input
-            id="ob-address"
-            hasError={Boolean(form.formState.errors.residentialAddress)}
-            {...form.register("residentialAddress")}
-          />
-        </FieldWrapper>
-
-        <div className="flex justify-end pt-2">
-          <Button
-            type="submit"
-            size="lg"
-            isLoading={form.formState.isSubmitting || saveProfile.isPending}
-          >
-            Save &amp; Continue
-          </Button>
-        </div>
-      </form>
     </KycFlowShell>
   );
 }

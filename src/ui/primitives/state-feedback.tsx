@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, RotateCcw } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Inbox, Info } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/ui/primitives/button";
 
 export function LoadingSkeleton({
   rows = 3,
-  label = "Loading data",
+  label = "Loading content",
   className,
 }: {
   rows?: number;
@@ -15,12 +15,9 @@ export function LoadingSkeleton({
   className?: string;
 }) {
   return (
-    <div role="status" aria-live="polite" aria-label={label} className={cn("space-y-3", className)}>
-      {Array.from({ length: rows }).map((_, idx) => (
-        <div
-          key={idx}
-          className="h-16 w-full animate-pulse rounded-2xl border border-gray-100 bg-gray-50"
-        />
+    <div role="status" aria-label={label} className={cn("space-y-3", className)}>
+      {Array.from({ length: rows }, (_, idx) => (
+        <div key={idx} className="h-12 w-full animate-pulse rounded-xl bg-gray-100" />
       ))}
       <span className="sr-only">{label}</span>
     </div>
@@ -28,12 +25,12 @@ export function LoadingSkeleton({
 }
 
 export function ErrorBanner({
-  title,
+  title = "Something went wrong",
   message,
   onRetry,
   className,
 }: {
-  title: string;
+  title?: string;
   message: string;
   onRetry?: () => void;
   className?: string;
@@ -42,56 +39,58 @@ export function ErrorBanner({
     <div
       role="alert"
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border border-danger-accent/30 bg-danger-bg p-4 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col justify-between gap-3 rounded-2xl border border-danger-accent/25 bg-danger-bg px-4 py-3.5 text-sm sm:flex-row sm:items-center",
         className
       )}
     >
       <div className="flex items-start gap-3">
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger-text" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-text" aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold text-danger-text">{title}</p>
-          <p className="mt-0.5 text-xs text-gray-800">{message}</p>
+          <p className="font-semibold text-danger-text">{title}</p>
+          <p className="text-gray-850">{message}</p>
         </div>
       </div>
       {onRetry ? (
         <Button type="button" variant="outline" size="sm" onClick={onRetry} className="shrink-0">
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          Retry
+          Try again
         </Button>
       ) : null}
     </div>
   );
 }
 
-export function EmptyStateCard({
+export function EmptyState({
   icon,
   title,
   description,
   action,
   className,
 }: {
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   title: string;
   description: string;
   action?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <div
+    <section
+      aria-label={title}
       className={cn(
-        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-surface-subtle px-6 py-12 text-center",
+        "flex flex-col items-center justify-center rounded-[20px] border border-dashed border-gray-200 bg-surface-subtle px-6 py-12 text-center",
         className
       )}
     >
       <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-        {icon}
+        {icon ?? <Inbox className="h-5 w-5" aria-hidden="true" />}
       </div>
-      <h2 className="text-sm font-semibold text-black">{title}</h2>
-      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-gray-700">{description}</p>
+      <h2 className="text-base font-semibold text-black">{title}</h2>
+      <p className="mt-2 max-w-md text-sm text-gray-700">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
-    </div>
+    </section>
   );
 }
+
+export const EmptyStateCard = EmptyState;
 
 const NOTICE_STYLES = {
   info: {

@@ -1,8 +1,37 @@
 "use client";
 
 import * as React from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+
+export function Label({
+  className,
+  ...props
+}: React.LabelHTMLAttributes<HTMLLabelElement>) {
+  return (
+    <label
+      className={cn("block text-sm font-medium text-gray-850", className)}
+      {...props}
+    />
+  );
+}
+
+export interface FormFieldErrorProps {
+  id?: string;
+  message?: string;
+  className?: string;
+}
+
+export function FormFieldError({ id, message, className }: FormFieldErrorProps) {
+  if (!message) {
+    return null;
+  }
+  return (
+    <p id={id} role="alert" className={cn("mt-1.5 text-xs font-medium text-danger-text", className)}>
+      {message}
+    </p>
+  );
+}
 
 export interface FieldWrapperProps {
   id: string;
@@ -24,16 +53,12 @@ export function FieldWrapper({
 }: FieldWrapperProps) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={id} className="block text-sm font-medium text-[#344054]">
-        {label}
-      </label>
+      <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-danger-text">
-          {error}
-        </p>
+        <FormFieldError id={`${id}-error`} message={error} />
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-xs text-gray-700">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-gray-700">
           {hint}
         </p>
       ) : null}
@@ -49,39 +74,86 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type = "text", hasError = false, allowPasswordToggle = false, ...props }, ref) => {
     const [revealed, setRevealed] = React.useState(false);
-    const effectiveType = allowPasswordToggle && type === "password" ? (revealed ? "text" : "password") : type;
+    const effectiveType =
+      allowPasswordToggle && type === "password" ? (revealed ? "text" : "password") : type;
 
-    return (
-      <div className="relative">
-        <input
-          ref={ref}
-          type={effectiveType}
-          aria-invalid={hasError || undefined}
-          className={cn(
-            "h-12 w-full rounded-[10px] border bg-white px-3.5 text-sm text-black placeholder:text-[#667085] transition-colors focus:outline-none focus:ring-2",
-            hasError
-              ? "border-danger-accent focus:border-danger-accent focus:ring-danger-accent/20"
-              : "border-[#D0D5DD] focus:border-brand-500 focus:ring-brand-500/20",
-            allowPasswordToggle && type === "password" && "pr-10",
-            className
-          )}
-          {...props}
-        />
-        {allowPasswordToggle && type === "password" ? (
+    if (allowPasswordToggle && type === "password") {
+      return (
+        <div className="relative">
+          <input
+            ref={ref}
+            type={effectiveType}
+            aria-invalid={hasError || props["aria-invalid"] || undefined}
+            className={cn(
+              "flex h-11 w-full rounded-[10px] border border-input-border bg-white px-3.5 pr-11 text-sm text-black placeholder:text-gray-500 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-danger-accent aria-[invalid=true]:focus:ring-danger-bg",
+              className
+            )}
+            {...props}
+          />
           <button
             type="button"
             onClick={() => setRevealed((prev) => !prev)}
             aria-label={revealed ? "Hide password" : "Show password"}
-            className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-gray-700 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-50 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
           >
-            {revealed ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+            {revealed ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
-        ) : null}
-      </div>
+        </div>
+      );
+    }
+
+    return (
+      <input
+        ref={ref}
+        type={effectiveType}
+        aria-invalid={hasError || props["aria-invalid"] || undefined}
+        className={cn(
+          "flex h-11 w-full rounded-[10px] border border-input-border bg-white px-3.5 text-sm text-black placeholder:text-gray-500 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-danger-accent aria-[invalid=true]:focus:ring-danger-bg",
+          className
+        )}
+        {...props}
+      />
     );
   }
 );
 Input.displayName = "Input";
+
+export const PasswordInput = React.forwardRef<
+  HTMLInputElement,
+  Omit<InputProps, "type" | "allowPasswordToggle">
+>(({ className, ...props }, ref) => (
+  <Input ref={ref} type="password" allowPasswordToggle className={className} {...props} />
+));
+PasswordInput.displayName = "PasswordInput";
+
+export const SearchInput = React.forwardRef<
+  HTMLInputElement,
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">
+>(({ className, placeholder = "Search", ...props }, ref) => {
+  return (
+    <div className="relative">
+      <Search
+        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-500"
+        aria-hidden="true"
+      />
+      <input
+        ref={ref}
+        type="search"
+        placeholder={placeholder}
+        className={cn(
+          "flex h-9 w-full rounded-xl border border-gray-150 bg-white pr-3 pl-9 text-sm text-black placeholder:text-gray-500 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100",
+          className
+        )}
+        {...props}
+      />
+    </div>
+  );
+});
+SearchInput.displayName = "SearchInput";
 
 export interface SelectFieldProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   hasError?: boolean;
@@ -91,12 +163,9 @@ export const SelectField = React.forwardRef<HTMLSelectElement, SelectFieldProps>
   ({ className, hasError = false, children, ...props }, ref) => (
     <select
       ref={ref}
-      aria-invalid={hasError || undefined}
+      aria-invalid={hasError || props["aria-invalid"] || undefined}
       className={cn(
-        "h-12 w-full rounded-[10px] border bg-white px-3.5 text-sm text-black transition-colors focus:outline-none focus:ring-2",
-        hasError
-          ? "border-danger-accent focus:border-danger-accent focus:ring-danger-accent/20"
-          : "border-[#D0D5DD] focus:border-brand-500 focus:ring-brand-500/20",
+        "flex h-11 w-full rounded-[10px] border border-input-border bg-white px-3.5 text-sm text-black transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-danger-accent aria-[invalid=true]:focus:ring-danger-bg",
         className
       )}
       {...props}
@@ -115,12 +184,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, hasError = false, ...props }, ref) => (
     <textarea
       ref={ref}
-      aria-invalid={hasError || undefined}
+      aria-invalid={hasError || props["aria-invalid"] || undefined}
       className={cn(
-        "min-h-24 w-full rounded-[10px] border bg-white px-3.5 py-2.5 text-sm text-black placeholder:text-gray-500 transition-colors focus:outline-none focus:ring-2",
-        hasError
-          ? "border-danger-accent focus:border-danger-accent focus:ring-danger-accent/20"
-          : "border-input-border focus:border-brand-500 focus:ring-brand-500/20",
+        "min-h-24 w-full rounded-[10px] border border-input-border bg-white px-3.5 py-2.5 text-sm text-black placeholder:text-gray-500 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 aria-[invalid=true]:border-danger-accent aria-[invalid=true]:focus:ring-danger-bg",
         className
       )}
       {...props}

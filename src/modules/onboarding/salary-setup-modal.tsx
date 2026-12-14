@@ -2,132 +2,243 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Briefcase, Landmark, SlidersHorizontal, Users, X } from "lucide-react";
 import { useForm, type Resolver } from "react-hook-form";
 import { sileo } from "sileo";
+import { cn } from "@/lib/cn";
 import { parseMajorToMinor } from "@/lib/money";
 import { useSalaryAccount, useUpdateSalaryScheduleMutation } from "@/modules/api/onboarding";
 import { salarySetupSchema, type SalarySetupValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
-import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
-import { FieldWrapper, Input } from "@/ui/primitives/input";
-import { ErrorBanner } from "@/ui/primitives/state-feedback";
+import { FormFieldError, Input, Label } from "@/ui/primitives/input";
 
-export function SalarySetupModal({
-  open,
-  onOpenChange,
-  onSaved,
-}: {
+interface SalarySetupModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved?: () => void;
-}) {
+}
+
+const SETUP_STEPS = [
+  { label: "Income", sub: "Salary Info", icon: Briefcase, active: true },
+  { label: "Wallets", sub: "Savings Vault", icon: Landmark, active: false },
+  { label: "Recipients", sub: "Beneficiary", icon: Users, active: false },
+  { label: "Rules", sub: "Split Strategy", icon: SlidersHorizontal, active: false },
+] as const;
+
+export function SalarySetupModal({ open, onOpenChange, onSaved }: SalarySetupModalProps) {
   const { data } = useSalaryAccount();
   const updateSchedule = useUpdateSalaryScheduleMutation();
-  const [serverError, setServerError] = React.useState<string | null>(null);
   const account = data?.account;
 
-  const form = useForm<SalarySetupValues>({
+  const initialMajor =
+    typeof account?.expectedSalaryMinor === "number" && account.expectedSalaryMinor > 0
+      ? String(Math.round(account.expectedSalaryMinor / 100))
+      : "";
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<SalarySetupValues>({
     resolver: zodResolver(salarySetupSchema) as Resolver<SalarySetupValues>,
-    values: {
-      expectedSalaryMajor: account?.expectedSalaryMinor
-        ? String(Math.round(account.expectedSalaryMinor / 100))
-        : "850000",
-      expectedPaydayDay: account?.expectedSalaryDay ?? 25,
+    defaultValues: {
       employerName: account?.employerName ?? "",
+      expectedSalaryMajor: initialMajor,
+      expectedPaydayDay: account?.expectedSalaryDay ?? 28,
       autoSplitEnabled: true,
     },
   });
 
-  const handleSubmit = form.handleSubmit(async (values) => {
-    setServerError(null);
-    const minor = parseMajorToMinor(values.expectedSalaryMajor);
-    if (minor === null) return;
+  React.useEffect(() => {
+    if (open) {
+      reset({
+        employerName: account?.employerName ?? "",
+        expectedSalaryMajor: initialMajor,
+        expectedPaydayDay: account?.expectedSalaryDay ?? 28,
+        autoSplitEnabled: true,
+      });
+    }
+  }, [account?.employerName, account?.expectedSalaryDay, initialMajor, open, reset]);
 
+  React.useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onOpenChange, open]);
+
+  if (!open) {
+    return null;
+  }
+
+  const onSubmit = async (values: SalarySetupValues) => {
+    const minor = parseMajorToMinor(values.expectedSalaryMajor);
+    if (minor === null) {
+      return;
+    }
     try {
       await updateSchedule.mutateAsync({
-        employerName: values.employerName,
+        employerName: values.employerName.trim(),
         expectedSalaryMinor: minor,
         expectedSalaryDay: values.expectedPaydayDay,
       });
       sileo.success({
         title: "Salary schedule saved",
-        description: "PaySplit will monitor incoming deposits against your expected payday.",
+        description: "Expected payday and salary baseline updated.",
       });
       onOpenChange(false);
       onSaved?.();
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Failed to save salary schedule.");
+      sileo.error({
+        title: "Could not save salary schedule",
+        description: err instanceof Error ? err.message : "Unable to save salary schedule.",
+      });
     }
-  });
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title="Configure Expected Salary"
-        description="Expected salary amounts and paydays help forecast your partition bar and detect late payroll."
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onOpenChange(false);
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="salary-setup-title"
+        className="relative my-auto w-full max-w-[540px] rounded-[20px] bg-white p-6 shadow-[0_24px_60px_rgba(0,0,0,0.35)] sm:p-8"
       >
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {serverError ? <ErrorBanner title="Save failed" message={serverError} /> : null}
+        <button
+          type="button"
+          onClick={() => onOpenChange(false)}
+          aria-label="Close salary setup dialog"
+          className="absolute top-5 right-5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-700 transition-colors hover:bg-gray-50 hover:text-black focus-visible:outline-2 focus-visible:outline-brand-600"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
 
-          <FieldWrapper
-            id="salary-amount"
-            label="Expected monthly salary (NGN)"
-            error={form.formState.errors.expectedSalaryMajor?.message}
-            required
-          >
-            <Input
-              id="salary-amount"
-              inputMode="decimal"
-              placeholder="850000"
-              hasError={Boolean(form.formState.errors.expectedSalaryMajor)}
-              {...form.register("expectedSalaryMajor")}
-            />
-          </FieldWrapper>
+        <div className="text-center">
+          <h2 id="salary-setup-title" className="text-xl font-semibold tracking-tight text-black">
+            Configure your Salary Partitions
+          </h2>
+          <p className="mt-1 text-xs text-gray-700">
+            Configure your expected salary details to unlock goal previews and reminders.
+          </p>
+        </div>
 
-          <FieldWrapper
-            id="salary-payday"
-            label="Expected payday (day of month 1–31)"
-            hint="Displayed strictly as Expected Next Payday until settlement is confirmed."
-            error={form.formState.errors.expectedPaydayDay?.message}
-            required
-          >
-            <Input
-              id="salary-payday"
-              type="number"
-              min={1}
-              max={31}
-              hasError={Boolean(form.formState.errors.expectedPaydayDay)}
-              {...form.register("expectedPaydayDay", { valueAsNumber: true })}
-            />
-          </FieldWrapper>
+        <div
+          aria-hidden="true"
+          className="mt-5 grid grid-cols-4 gap-2 border-b border-gray-100 pb-4 text-center"
+        >
+          {SETUP_STEPS.map((step) => {
+            const Icon = step.icon;
+            return (
+              <div key={step.label} className="flex flex-col items-center gap-1">
+                <span
+                  className={cn(
+                    "flex h-8 w-8 items-center justify-center rounded-full border",
+                    step.active
+                      ? "border-brand-700 bg-brand-700 text-white"
+                      : "border-gray-200 bg-surface-muted text-gray-600"
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span
+                  className={cn(
+                    "text-xs font-semibold",
+                    step.active ? "text-black" : "text-gray-700"
+                  )}
+                >
+                  {step.label}
+                </span>
+                <span className="text-[11px] text-gray-700">{step.sub}</span>
+              </div>
+            );
+          })}
+        </div>
 
-          <FieldWrapper
-            id="salary-employer"
-            label="Employer name"
-            error={form.formState.errors.employerName?.message}
-            required
-          >
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-5 space-y-4">
+          <h3 className="text-sm font-semibold text-black">Salary Income Source</h3>
+
+          <div>
+            <Label htmlFor="salary-employer">Employer</Label>
             <Input
               id="salary-employer"
-              placeholder="Acme Engineering Ltd"
-              hasError={Boolean(form.formState.errors.employerName)}
-              {...form.register("employerName")}
+              placeholder="e.g., Talent Nation"
+              className="mt-1.5"
+              aria-invalid={Boolean(errors.employerName) || undefined}
+              aria-describedby={errors.employerName ? "salary-employer-error" : undefined}
+              {...register("employerName")}
             />
-          </FieldWrapper>
+            <FormFieldError id="salary-employer-error" message={errors.employerName?.message} />
+          </div>
 
-          <ModalFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="salary-amount">Monthly Salary Amount (₦)</Label>
+              <Input
+                id="salary-amount"
+                inputMode="decimal"
+                placeholder="e.g., 850000"
+                className="tabular-money mt-1.5"
+                aria-invalid={Boolean(errors.expectedSalaryMajor) || undefined}
+                aria-describedby={errors.expectedSalaryMajor ? "salary-amount-error" : undefined}
+                {...register("expectedSalaryMajor")}
+              />
+              <FormFieldError
+                id="salary-amount-error"
+                message={errors.expectedSalaryMajor?.message}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="salary-day">Expected Payday Day of Month</Label>
+              <select
+                id="salary-day"
+                className="mt-1.5 flex h-11 w-full rounded-[10px] border border-input-border bg-white px-3.5 text-sm text-black transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                {...register("expectedPaydayDay", { valueAsNumber: true })}
+              >
+                {Array.from({ length: 31 }, (_, idx) => idx + 1).map((day) => (
+                  <option key={day} value={day}>
+                    Day {day} of month
+                  </option>
+                ))}
+              </select>
+              <FormFieldError id="salary-day-error" message={errors.expectedPaydayDay?.message} />
+            </div>
+          </div>
+
+          <p className="rounded-xl bg-brand-50 px-3.5 py-2.5 text-xs text-brand-800">
+            Expected date only — automatic splits execute only when an incoming salary deposit is
+            confirmed on your dedicated account.
+          </p>
+
+          <div className="-mx-6 grid grid-cols-2 gap-3 border-t border-gray-100 px-6 pt-5 sm:-mx-8 sm:px-8">
+            <Button type="button" variant="outline" size="lg" onClick={() => onOpenChange(false)}>
+              Skip
             </Button>
             <Button
               type="submit"
-              isLoading={form.formState.isSubmitting || updateSchedule.isPending}
+              variant="primary"
+              size="lg"
+              isLoading={updateSchedule.isPending}
             >
-              Save Salary Schedule
+              Save &amp; Continue
             </Button>
-          </ModalFooter>
+          </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }

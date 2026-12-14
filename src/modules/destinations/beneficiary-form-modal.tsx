@@ -12,9 +12,24 @@ import {
 } from "@/modules/api/destinations";
 import { beneficiaryFormSchema, type BeneficiaryFormValues } from "@/modules/validation/schemas";
 import { Button } from "@/ui/primitives/button";
-import { Dialog, DialogContent, ModalFooter } from "@/ui/primitives/dialog";
-import { FieldWrapper, Input, SelectField } from "@/ui/primitives/input";
-import { ErrorBanner } from "@/ui/primitives/state-feedback";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/ui/primitives/dialog";
+import { FormFieldError, Input, Label } from "@/ui/primitives/input";
+
+const BENEFICIARY_CATEGORIES = [
+  "Family",
+  "Rent",
+  "Bills",
+  "Investments",
+  "Vendor",
+  "Other",
+] as const;
 
 export function BeneficiaryFormModal({
   open,
@@ -23,171 +38,252 @@ export function BeneficiaryFormModal({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { data: banks = [] } = useBanks();
+  const banksQuery = useBanks();
   const resolveMutation = useResolveBankAccountMutation();
   const createBeneficiary = useCreateBeneficiaryMutation();
   const [resolvedName, setResolvedName] = React.useState<string | null>(null);
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [resolveError, setResolveError] = React.useState<string | null>(null);
+
+  const uniqueBanks = React.useMemo(() => {
+    const seen = new Set<string>();
+    return (banksQuery.data ?? []).filter((bank) => {
+      const code = bank.code?.trim();
+      if (!code || seen.has(code)) {
+        return false;
+      }
+      seen.add(code);
+      return true;
+    });
+  }, [banksQuery.data]);
 
   const form = useForm<BeneficiaryFormValues>({
     resolver: zodResolver(beneficiaryFormSchema),
     defaultValues: {
       alias: "",
-      bankCode: banks[0]?.code ?? "058",
+      bankCode: uniqueBanks[0]?.code ?? "058",
       accountNumber: "",
-      relationshipTag: "Family",
+      relationshipTag: "Rent",
     },
   });
 
-  const watchedAccount = useWatch({ control: form.control, name: "accountNumber" }) ?? "";
-  const watchedBankCode = useWatch({ control: form.control, name: "bankCode" }) ?? "";
+  const selectedBankCode = useWatch({ control: form.control, name: "bankCode" }) ?? "";
+  const enteredAccountNumber = useWatch({ control: form.control, name: "accountNumber" }) ?? "";
+  const isTenDigits = /^\d{10}$/.test(enteredAccountNumber.trim());
 
-  const handleResolveNuban = async () => {
-    if (!watchedBankCode || !/^\d{10}$/.test(watchedAccount)) return;
-    setServerError(null);
-    try {
-      const resolved = await resolveMutation.mutateAsync({
-        bankCode: watchedBankCode,
-        accountNumber: watchedAccount,
-      });
-      setResolvedName(resolved.accountName);
-    } catch (err) {
-      setResolvedName(null);
-      setServerError(err instanceof Error ? err.message : "Could not resolve NUBAN account.");
+  const resolveAccount = React.useCallback(
+    async (bankCode: string, accountNumber: string) => {
+      if (!bankCode || !/^\d{10}$/.test(accountNumber.trim())) {
+        return;
+      }
+      setResolveError(null);
+      try {
+        const resolved = await resolveMutation.mutateAsync({
+          bankCode,
+          accountNumber: accountNumber.trim(),
+        });
+        setResolvedName(resolved.accountName);
+      } catch (err) {
+        setResolvedName(null);
+        setResolveError(
+          err instanceof Error ? err.message : "Could not verify account details with Paystack."
+        );
+      }
+    },
+    [resolveMutation]
+  );
+
+  React.useEffect(() => {
+    if (!open || !selectedBankCode || !isTenDigits) {
+      return;
     }
-  };
+    const timer = window.setTimeout(() => {
+      void resolveAccount(selectedBankCode, enteredAccountNumber);
+    }, 150);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBankCode, enteredAccountNumber, isTenDigits, open]);
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    setServerError(null);
     try {
       const created = await createBeneficiary.mutateAsync({
-        name: values.alias,
+        name: values.alias.trim(),
         bankCode: values.bankCode,
-        accountNumber: values.accountNumber,
+        accountNumber: values.accountNumber.trim(),
         category: values.relationshipTag,
       });
       sileo.success({
-        title: "Beneficiary saved",
-        description: `${created.name} (${created.maskedAccountNumber}) verified and ready for split rules.`,
+        title: "Beneficiary added",
+        description: `${resolvedName ?? created.accountName ?? "Recipient"} saved for salary payouts.`,
       });
       setResolvedName(null);
+      setResolveError(null);
       form.reset();
       onOpenChange(false);
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : "Failed to save beneficiary.");
+      sileo.error({
+        title: "Could not save beneficiary",
+        description: err instanceof Error ? err.message : "Please check bank account details.",
+      });
     }
   });
 
+  const bankRegister = form.register("bankCode");
+  const accountRegister = form.register("accountNumber");
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title="Add Bank Beneficiary"
-        description="External beneficiaries receive automated bank transfers after priority split rules execute. Account numbers are always masked in lists."
-      >
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {serverError ? <ErrorBanner title="Beneficiary error" message={serverError} /> : null}
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          setResolvedName(null);
+          setResolveError(null);
+        }
+        onOpenChange(nextOpen);
+      }}
+    >
+      <DialogContent className="max-w-[540px]">
+        <DialogHeader className="text-center sm:text-center">
+          <DialogTitle>Add Recipient/Beneficiary</DialogTitle>
+          <DialogDescription>
+            Verify a Nigerian bank account via Paystack NUBAN lookup to add a payout recipient.
+          </DialogDescription>
+        </DialogHeader>
 
-          <FieldWrapper
-            id="ben-alias"
-            label="Nickname / Alias"
-            error={form.formState.errors.alias?.message}
-            required
-          >
-            <Input
-              id="ben-alias"
-              placeholder="e.g. Mum Monthly Allowance"
-              hasError={Boolean(form.formState.errors.alias)}
-              {...form.register("alias")}
-            />
-          </FieldWrapper>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="beneficiary-alias">Nickname / Alias *</Label>
+              <Input
+                id="beneficiary-alias"
+                placeholder="e.g. Mum Allowance"
+                className="mt-1.5"
+                hasError={Boolean(form.formState.errors.alias)}
+                {...form.register("alias")}
+              />
+              <FormFieldError message={form.formState.errors.alias?.message} />
+            </div>
 
-          <FieldWrapper
-            id="ben-bank"
-            label="Destination bank"
-            error={form.formState.errors.bankCode?.message}
-            required
-          >
-            <SelectField id="ben-bank" {...form.register("bankCode")}>
-              {banks.length > 0 ? (
-                banks.map((bank) => (
-                  <option key={bank.code} value={bank.code}>
-                    {bank.name}
-                  </option>
-                ))
-              ) : (
-                <>
-                  <option value="058">Guaranty Trust Bank</option>
-                  <option value="044">Access Bank</option>
-                  <option value="057">Zenith Bank</option>
-                </>
-              )}
-            </SelectField>
-          </FieldWrapper>
+            <div>
+              <Label htmlFor="beneficiary-bank">Bank Name *</Label>
+              <select
+                id="beneficiary-bank"
+                aria-invalid={Boolean(form.formState.errors.bankCode)}
+                className="mt-1.5 flex h-11 w-full rounded-[10px] border border-input-border bg-white px-3.5 text-sm text-black focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                {...bankRegister}
+                onChange={(e) => {
+                  setResolvedName(null);
+                  setResolveError(null);
+                  void bankRegister.onChange(e);
+                }}
+              >
+                {uniqueBanks.length > 0 ? (
+                  uniqueBanks.map((bank, idx) => (
+                    <option key={`${bank.code ?? "bank"}-${bank.slug ?? idx}`} value={bank.code}>
+                      {bank.name}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="058">Guaranty Trust Bank</option>
+                    <option value="044">Access Bank</option>
+                    <option value="057">Zenith Bank</option>
+                  </>
+                )}
+              </select>
+              <FormFieldError message={form.formState.errors.bankCode?.message} />
+            </div>
+          </div>
 
-          <FieldWrapper
-            id="ben-account"
-            label="10-digit NUBAN account number"
-            error={form.formState.errors.accountNumber?.message}
-            required
-          >
-            <div className="flex gap-2">
-              <div className="flex-1">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="beneficiary-account-number">10-digit NUBAN account number</Label>
+              <div className="mt-1.5 flex gap-2">
                 <Input
-                  id="ben-account"
+                  id="beneficiary-account-number"
+                  type="text"
                   inputMode="numeric"
                   maxLength={10}
-                  placeholder="0123456789"
-                  hasError={Boolean(form.formState.errors.accountNumber)}
-                  {...form.register("accountNumber")}
+                  placeholder="e.g 0123456789"
+                  hasError={Boolean(form.formState.errors.accountNumber || resolveError)}
+                  {...accountRegister}
+                  onChange={(e) => {
+                    setResolvedName(null);
+                    setResolveError(null);
+                    void accountRegister.onChange(e);
+                  }}
                 />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  disabled={!isTenDigits || resolveMutation.isPending}
+                  onClick={() => void resolveAccount(selectedBankCode, enteredAccountNumber)}
+                >
+                  Verify
+                </Button>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!/^\d{10}$/.test(watchedAccount) || resolveMutation.isPending}
-                onClick={() => void handleResolveNuban()}
+              <FormFieldError message={form.formState.errors.accountNumber?.message} />
+
+              {selectedBankCode && isTenDigits ? (
+                <div className="mt-2 min-h-[20px] text-xs" aria-live="polite">
+                  {resolveMutation.isPending ? (
+                    <span className="inline-flex items-center gap-1.5 text-gray-700">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      Verifying account name...
+                    </span>
+                  ) : resolvedName ? (
+                    <span
+                      data-testid="resolved-account-name"
+                      className="inline-flex items-center gap-1.5 font-medium text-success-text"
+                    >
+                      Resolved: {resolvedName}
+                      <CheckCircle2 className="h-4 w-4 text-success-accent" aria-hidden="true" />
+                    </span>
+                  ) : resolveError ? (
+                    <span className="text-danger-text">{resolveError}</span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+
+            <div>
+              <Label htmlFor="beneficiary-category">Select Category</Label>
+              <select
+                id="beneficiary-category"
+                className="mt-1.5 flex h-11 w-full rounded-[10px] border border-input-border bg-white px-3.5 text-sm text-black focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                {...form.register("relationshipTag")}
               >
-                {resolveMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  "Verify"
-                )}
-              </Button>
+                {BENEFICIARY_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+              <FormFieldError message={form.formState.errors.relationshipTag?.message} />
             </div>
-          </FieldWrapper>
+          </div>
 
-          {resolvedName ? (
-            <div className="flex items-center gap-2 rounded-xl border border-success-accent/30 bg-success-bg px-3 py-2 text-xs text-success-text">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Resolved: {resolvedName}</span>
-            </div>
-          ) : null}
-
-          <FieldWrapper
-            id="ben-relationship"
-            label="Relationship tag"
-            error={form.formState.errors.relationshipTag?.message}
-            required
-          >
-            <Input
-              id="ben-relationship"
-              placeholder="Family, Landlord, Vendor..."
-              hasError={Boolean(form.formState.errors.relationshipTag)}
-              {...form.register("relationshipTag")}
-            />
-          </FieldWrapper>
-
-          <ModalFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <DialogFooter className="border-t border-gray-100 pt-4 sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              className="w-full sm:flex-1"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
-              isLoading={form.formState.isSubmitting || createBeneficiary.isPending}
+              variant="primary"
+              size="md"
+              className="w-full sm:flex-1"
+              isLoading={createBeneficiary.isPending}
+              disabled={!resolvedName || resolveMutation.isPending}
             >
               Save Beneficiary
             </Button>
-          </ModalFooter>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

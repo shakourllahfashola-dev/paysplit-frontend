@@ -6,9 +6,9 @@ export const metadata: Metadata = {
     absolute: "PaySplit — Automated Salary Distribution",
   },
   description:
-    "Set deterministic salary split rules once and automatically route every confirmed paycheck into purpose-built Wallets and verified Beneficiaries.",
+    "Set deterministic salary split rules once and automatically route every confirmed paycheck into purpose-based Wallets and saved Beneficiaries.",
 };
 
-export default function MarketingHomePage() {
+export default function MarketingLandingPage() {
   return <LandingHero />;
 }
