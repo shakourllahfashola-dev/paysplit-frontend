@@ -146,3 +146,32 @@ export function useChangePasswordMutation() {
       }),
   });
 }
+
+export function useAdminChangePasswordMutation() {
+  return useMutation({
+    mutationFn: (payload: { currentPassword: string; newPassword: string }) =>
+      apiFetch<MessageResponse>("/v1/admin/settings/change-password", {
+        method: "POST",
+        body: payload,
+      }),
+  });
+}
+
+export function useUpdateProfileMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      firstName: string;
+      lastName: string;
+      phoneNumber?: string | null;
+      timezone: string;
+    }) =>
+      apiFetch<UserProfileView>("/v1/profile", {
+        method: "PATCH",
+        body: payload,
+      }),
+    onSuccess: (updated) => {
+      qc.setQueryData(queryKeys.auth.me, updated);
+    },
+  });
+}

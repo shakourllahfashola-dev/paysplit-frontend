@@ -33,24 +33,26 @@ export function PrioritySlider({
         </span>
       </div>
 
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={1}
-        value={clamped}
-        onChange={(event) => onChange(Number(event.target.value))}
-        aria-valuemin={min}
-        aria-valuemax={max}
-        aria-valuenow={clamped}
-        style={{
-          background: `linear-gradient(to right, #33a7f5 0%, #33a7f5 ${fillPercent}%, #ebebeb ${fillPercent}%, #ebebeb 100%)`,
-        }}
-        className={cn(
-          "h-2 w-full cursor-pointer appearance-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
-        )}
-      />
+      <div className="relative flex items-center">
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={1}
+          value={clamped}
+          onChange={(event) => onChange(Number(event.target.value))}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuenow={clamped}
+          style={{
+            background: `linear-gradient(to right, #33a7f5 0%, #33a7f5 ${fillPercent}%, #ebebeb ${fillPercent}%, #ebebeb 100%)`,
+          }}
+          className={cn(
+            "h-3 w-full cursor-pointer appearance-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-gray-600 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-sm"
+          )}
+        />
+      </div>
 
       <div className="flex items-center justify-between text-[11px] text-gray-700">
         <span>1 (Highest)</span>

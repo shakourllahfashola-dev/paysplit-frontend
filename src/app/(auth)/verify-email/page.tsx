@@ -4,8 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { sileo } from "sileo";
+import { cn } from "@/lib/cn";
 import { useResendVerificationMutation, useVerifyEmailMutation } from "@/modules/api/auth";
 import { AuthCardShell } from "@/modules/auth/auth-card-shell";
 import { verifyOtpSchema, type VerifyOtpFormValues } from "@/modules/validation/schemas";
@@ -20,14 +21,19 @@ function VerifyEmailForm() {
   const resendMutation = useResendVerificationMutation();
   const [cooldown, setCooldown] = React.useState(0);
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [focused, setFocused] = React.useState(false);
 
+  const emailParam = searchParams.get("email") ?? "";
   const form = useForm<VerifyOtpFormValues>({
     resolver: zodResolver(verifyOtpSchema),
     defaultValues: {
-      email: searchParams.get("email") ?? "",
+      email: emailParam,
       otp: "",
     },
   });
+
+  const otpValue = useWatch({ control: form.control, name: "otp" }) ?? "";
+  const digits = otpValue.replace(/\D/g, "").slice(0, 6);
 
   React.useEffect(() => {
     if (cooldown <= 0) return;
@@ -66,15 +72,23 @@ function VerifyEmailForm() {
 
   return (
     <AuthCardShell
-      title="Verify your email"
-      subtitle="Enter the 6-digit verification code sent to your inbox."
+      title="Please check your email"
+      subtitle={
+        emailParam
+          ? `We've sent a 6-digit code to ${emailParam}`
+          : "Enter the 6-digit verification code sent to your inbox."
+      }
       footer={
-        <Link href="/login" className="font-medium text-brand-700 hover:underline">
+        <Link
+          href="/login"
+          data-figma-brand="true"
+          className="font-medium text-brand-500 hover:underline"
+        >
           Back to sign in
         </Link>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {serverError ? <ErrorBanner title="Verification failed" message={serverError} /> : null}
 
         <FieldWrapper
@@ -91,23 +105,73 @@ function VerifyEmailForm() {
           />
         </FieldWrapper>
 
-        <FieldWrapper
-          id="verify-otp"
-          label="6-digit OTP code"
-          error={form.formState.errors.otp?.message}
-          hint="Check your inbox or dev logs if running locally."
-          required
-        >
-          <Input
-            id="verify-otp"
-            inputMode="numeric"
-            maxLength={6}
-            placeholder="123456"
-            className="text-center font-mono text-base tracking-[0.35em]"
-            hasError={Boolean(form.formState.errors.otp)}
-            {...form.register("otp")}
-          />
-        </FieldWrapper>
+        <div className="space-y-2">
+          <label htmlFor="verify-otp" className="block text-xs font-medium text-gray-850">
+            6-digit OTP code <span className="text-danger-text">*</span>
+          </label>
+
+          <div className="relative">
+            <div className="grid grid-cols-6 gap-2 sm:gap-2.5" aria-hidden="true">
+              {[0, 1, 2, 3, 4, 5].map((idx) => {
+                const char = digits[idx] ?? "";
+                const isActiveBox = focused && idx === Math.min(digits.length, 5);
+                return (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "flex h-13 items-center justify-center rounded-xl border text-xl font-semibold text-black transition-all",
+                      form.formState.errors.otp
+                        ? "border-danger-accent bg-danger-bg/30"
+                        : isActiveBox
+                          ? "border-brand-500 ring-2 ring-brand-500/20 bg-white"
+                          : char
+                            ? "border-gray-300 bg-white"
+                            : "border-gray-200 bg-white"
+                    )}
+                  >
+                    {char}
+                  </div>
+                );
+              })}
+            </div>
+
+            <input
+              id="verify-otp"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              aria-label="6-digit OTP code"
+              aria-invalid={Boolean(form.formState.errors.otp) || undefined}
+              value={otpValue}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onChange={(e) => {
+                const next = e.target.value.replace(/\D/g, "").slice(0, 6);
+                form.setValue("otp", next, { shouldValidate: form.formState.isSubmitted });
+              }}
+              className="absolute inset-0 h-full w-full cursor-text opacity-0"
+            />
+          </div>
+
+          {form.formState.errors.otp ? (
+            <p role="alert" className="text-xs font-medium text-danger-text">
+              {form.formState.errors.otp.message}
+            </p>
+          ) : null}
+        </div>
+
+        <p className="text-center text-xs text-gray-700">
+          Didn&apos;t get a code?{" "}
+          <button
+            type="button"
+            disabled={cooldown > 0 || resendMutation.isPending}
+            onClick={() => void handleResend()}
+            className="font-medium text-gray-850 underline hover:text-black disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+          >
+            {cooldown > 0 ? `Resend in ${cooldown}s` : "Click to resend"}
+          </button>
+          .
+        </p>
 
         <Button
           type="submit"
@@ -117,17 +181,6 @@ function VerifyEmailForm() {
         >
           Verify &amp; Continue
         </Button>
-
-        <div className="text-center">
-          <button
-            type="button"
-            disabled={cooldown > 0 || resendMutation.isPending}
-            onClick={() => void handleResend()}
-            className="text-xs font-medium text-brand-700 hover:underline disabled:cursor-not-allowed disabled:text-gray-700 cursor-pointer"
-          >
-            {cooldown > 0 ? `Resend available in ${cooldown}s` : "Resend verification code"}
-          </button>
-        </div>
       </form>
     </AuthCardShell>
   );
@@ -135,7 +188,7 @@ function VerifyEmailForm() {
 
 export default function VerifyEmailPage() {
   return (
-    <React.Suspense fallback={<div className="min-h-screen bg-[#020508]" />}>
+    <React.Suspense fallback={<div className="min-h-screen bg-[#03060A]" />}>
       <VerifyEmailForm />
     </React.Suspense>
   );

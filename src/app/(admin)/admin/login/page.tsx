@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Shield } from "lucide-react";
+import { Globe } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { sileo } from "sileo";
 import { useAdminLoginMutation } from "@/modules/api/auth";
@@ -21,7 +21,7 @@ export default function AdminLoginPage() {
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { email: "", password: "", rememberMe: false },
   });
 
   const handleSubmit = form.handleSubmit(async (values) => {
@@ -39,80 +39,123 @@ export default function AdminLoginPage() {
   });
 
   return (
-    <main
-      id="main-content"
-      className="flex min-h-screen items-center justify-center bg-[#020508] px-4 py-12"
-    >
-      <div className="w-full max-w-md rounded-[20px] border border-gray-150 bg-white p-8 shadow-2xl">
-        <div className="mb-6 flex items-center justify-between">
-          <BrandLogo variant="light" />
-          <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700">
-            <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-            Admin Portal
+    <div className="flex min-h-screen flex-col justify-between bg-white">
+      <header className="border-b border-gray-100 bg-white">
+        <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between px-6 lg:px-10">
+          <Link href="/" className="rounded-lg">
+            <BrandLogo variant="light" />
+          </Link>
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
+            Admin Console
           </span>
         </div>
+      </header>
 
-        <h1 className="text-xl font-semibold text-black">Admin Operations Sign In</h1>
-        <p className="mt-1 text-xs text-gray-700">
-          Isolated session portal for KYC review, settlement oversight, and test pay-ins.
-        </p>
-
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-          {serverError ? <ErrorBanner title="Sign in failed" message={serverError} /> : null}
-
-          <FieldWrapper
-            id="admin-email"
-            label="Admin email"
-            error={form.formState.errors.email?.message}
-            required
-          >
-            <Input
-              id="admin-email"
-              type="email"
-              placeholder="admin@paysplit.ng"
-              hasError={Boolean(form.formState.errors.email)}
-              {...form.register("email")}
-            />
-          </FieldWrapper>
-
-          <FieldWrapper
-            id="admin-password"
-            label="Password"
-            error={form.formState.errors.password?.message}
-            required
-          >
-            <Input
-              id="admin-password"
-              type="password"
-              allowPasswordToggle
-              hasError={Boolean(form.formState.errors.password)}
-              {...form.register("password")}
-            />
-          </FieldWrapper>
-
-          <div className="flex justify-end text-xs">
-            <Link href="/admin/forgot-password" className="font-medium text-brand-700 hover:underline">
-              Forgot admin password?
-            </Link>
+      <main id="main-content" className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-[420px]">
+          <div className="text-center">
+            <h1 className="text-2xl font-semibold tracking-tight text-black">Welcome back!</h1>
+            <p className="mt-1.5 text-xs text-gray-700">
+              Please enter your details, to log in to your account
+            </p>
           </div>
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            isLoading={form.formState.isSubmitting || loginMutation.isPending}
-          >
-            Sign in to Admin Console
-          </Button>
-        </form>
+          <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-4">
+            {serverError ? <ErrorBanner title="Sign in failed" message={serverError} /> : null}
 
-        <p className="mt-6 border-t border-gray-100 pt-4 text-center text-xs text-gray-700">
-          Looking for your personal account?{" "}
-          <Link href="/login" className="font-medium text-brand-700 hover:underline">
-            Customer Sign In
-          </Link>
-        </p>
-      </div>
-    </main>
+            <FieldWrapper
+              id="admin-email"
+              label="Admin email"
+              error={form.formState.errors.email?.message}
+              required
+            >
+              <Input
+                id="admin-email"
+                type="email"
+                placeholder="Enter your email"
+                hasError={Boolean(form.formState.errors.email)}
+                {...form.register("email")}
+              />
+            </FieldWrapper>
+
+            <FieldWrapper
+              id="admin-password"
+              label="Password"
+              error={form.formState.errors.password?.message}
+              required
+            >
+              <Input
+                id="admin-password"
+                type="password"
+                allowPasswordToggle
+                placeholder="••••••"
+                hasError={Boolean(form.formState.errors.password)}
+                {...form.register("password")}
+              />
+            </FieldWrapper>
+
+            <div className="flex items-center justify-between text-xs">
+              <label className="inline-flex items-center gap-2 text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500"
+                  {...form.register("rememberMe")}
+                />
+                Remember for 30 days
+              </label>
+              <Link
+                href="/admin/forgot-password"
+                data-figma-brand="true"
+                className="font-medium text-brand-500 hover:underline"
+              >
+                Forgot password
+              </Link>
+            </div>
+
+            <div className="border-t border-gray-100 pt-5">
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                isLoading={form.formState.isSubmitting || loginMutation.isPending}
+              >
+                Sign in to Admin Console
+              </Button>
+            </div>
+          </form>
+
+          <p className="mt-6 text-center text-xs text-gray-700">
+            Looking for your personal account?{" "}
+            <Link
+              href="/login"
+              data-figma-brand="true"
+              className="font-medium text-brand-500 hover:underline"
+            >
+              Customer Sign In
+            </Link>
+          </p>
+        </div>
+      </main>
+
+      <footer className="border-t border-gray-100 bg-white">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-6 py-4 text-xs text-gray-600 lg:px-10">
+          <div className="flex items-center gap-5">
+            <span className="font-medium text-black">Paysplit 2026</span>
+            <Link href="/terms" className="underline hover:text-black">
+              Terms of Use
+            </Link>
+            <Link href="/privacy" className="underline hover:text-black">
+              Privacy Policy
+            </Link>
+          </div>
+          <div className="inline-flex items-center gap-2 text-gray-700">
+            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>English</span>
+            <span className="text-gray-400">•</span>
+            <span className="underline">Nigeria</span>
+          </div>
+        </div>
+      </footer>
+    </div>
   );
 }

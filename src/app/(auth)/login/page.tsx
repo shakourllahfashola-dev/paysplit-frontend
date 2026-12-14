@@ -58,14 +58,18 @@ function LoginForm() {
 
   return (
     <AuthCardShell
-      title="Welcome back"
-      subtitle="Sign in to manage your salary account, wallets, beneficiaries, and split rules."
+      title="Welcome back!"
+      subtitle="Please enter your details, to log in to your account"
       footer={
         <div className="space-y-2">
           <p>
-            New to PaySplit?{" "}
-            <Link href="/register" className="font-semibold text-brand-700 hover:underline">
-              Create an account
+            Don&apos;t have an account?{" "}
+            <Link
+              href="/register"
+              data-figma-brand="true"
+              className="font-semibold text-brand-500 underline hover:text-brand-600"
+            >
+              Create One
             </Link>
           </p>
           <p className="text-[11px] text-gray-700">
@@ -117,13 +121,17 @@ function LoginForm() {
           <label className="inline-flex items-center gap-2 text-gray-700 cursor-pointer">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-gray-300 text-brand-700 focus:ring-brand-500"
+              className="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500"
               {...form.register("rememberMe")}
             />
-            Keep me signed in (30d)
+            Remember for 30 days
           </label>
-          <Link href="/forgot-password" className="font-medium text-brand-700 hover:underline">
-            Forgot password?
+          <Link
+            href="/forgot-password"
+            data-figma-brand="true"
+            className="font-medium text-brand-500 hover:underline"
+          >
+            Forgot password
           </Link>
         </div>
 

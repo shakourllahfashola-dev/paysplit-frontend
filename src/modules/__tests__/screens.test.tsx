@@ -116,7 +116,7 @@ describe("PaySplit integrated screens", () => {
     renderWithQuery(<CustomerDashboardPage />);
 
     await waitFor(() => {
-      expect(screen.getByText("Welcome back, Adaeze")).toBeInTheDocument();
+      expect(screen.getByText(/Good (Morning|Afternoon|Evening), Adaeze!/i)).toBeInTheDocument();
       expect(screen.getByText("Expected Next Payday")).toBeInTheDocument();
     });
     expect(screen.getByText("Expected")).toBeInTheDocument();

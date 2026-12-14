@@ -88,6 +88,42 @@
     background: linear-gradient(180deg, #ebf6fe 0%, #f8fcff 65%, #ffffff 100%);
   }
 
+  .bg-paysplit-dashboard-hero {
+    background:
+      radial-gradient(62% 90% at 62% 34%, rgba(20, 90, 136, 0.44) 0%, rgba(4, 12, 20, 0.96) 62%, #02060b 100%),
+      #02060b;
+  }
+
+  .bg-kpi-ice {
+    background: linear-gradient(180deg, #eaf6fe 0%, #f7fbff 68%, #ffffff 100%);
+  }
+
+  .bg-wallet-mint {
+    background: linear-gradient(180deg, #e8fceb 0%, #f5fef7 62%, #ffffff 100%);
+  }
+
+  .bg-wallet-coral {
+    background: linear-gradient(180deg, #fff0eb 0%, #fff8f6 62%, #ffffff 100%);
+  }
+
+  .bg-wallet-lavender {
+    background: linear-gradient(180deg, #f4eeff 0%, #faf7ff 62%, #ffffff 100%);
+  }
+
+  .bg-wallet-sky {
+    background: linear-gradient(180deg, #ebf6fe 0%, #f6fbff 62%, #ffffff 100%);
+  }
+
+  .bg-striped-progress {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      #111111,
+      #111111 5px,
+      #27272a 5px,
+      #27272a 10px
+    );
+  }
+
   .tabular-money {
     font-variant-numeric: tabular-nums lining-nums;
   }

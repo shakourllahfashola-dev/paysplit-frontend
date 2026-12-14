@@ -150,6 +150,27 @@ export interface WalletDetailView extends WalletSummaryView {
   totalMovedBackMinor: number;
 }
 
+export interface WalletActivityItemView {
+  transactionId: string;
+  referenceCode: string;
+  transactionType: string;
+  direction: string;
+  description: string;
+  walletId: string;
+  walletName: string;
+  amountMinor: number;
+  currencyCode: string;
+  createdAt: string;
+}
+
+export interface WalletActivityPageResponse {
+  items: WalletActivityItemView[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
 export interface MoveToSalaryResponse {
   transactionId: string;
   referenceCode: string;
@@ -488,13 +509,20 @@ export interface AdminTransactionsPageResponse {
 
 export interface AdminAuditLogPageResponse {
   items: Array<{
-    id: string;
-    actorUserId: string | null;
-    actorRole: string;
-    action: string;
-    entityType: string;
-    entityId: string;
-    createdAt: string;
+    id?: string;
+    ID?: string;
+    actorUserId?: string | null;
+    ActorID?: string | null;
+    actorRole?: string;
+    ActorRole?: string;
+    action?: string;
+    Action?: string;
+    entityType?: string;
+    EntityType?: string;
+    entityId?: string;
+    EntityID?: string;
+    createdAt?: string;
+    CreatedAt?: string;
   }>;
   page: number;
   size: number;

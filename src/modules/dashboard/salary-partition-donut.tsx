@@ -16,7 +16,7 @@ export function SalaryPartitionDonut({
   confirmedSalaryMinor: number;
   currencyCode?: string;
 }) {
-  const radius = 56;
+  const radius = 66;
   const circumference = 2 * Math.PI * radius;
   const hasConfirmed = confirmedSalaryMinor > 0;
   const base = hasConfirmed ? confirmedSalaryMinor : salaryBaselineMinor;
@@ -25,81 +25,88 @@ export function SalaryPartitionDonut({
   const benShare = base > 0 ? projectedBeneficiaryAllocationMinor / base : 0;
   const walletLen = Math.max(0, Math.min(circumference, walletShare * circumference));
   const benLen = Math.max(0, Math.min(circumference - walletLen, benShare * circumference));
-  const remainderLen = hasConfirmed ? Math.max(0, circumference - walletLen - benLen) : 0;
+  const remainderLen = base > 0 ? Math.max(0, circumference - walletLen - benLen) : circumference;
 
   const allocatedMinor = projectedWalletAllocationMinor + projectedBeneficiaryAllocationMinor;
-  const leftMinor = hasConfirmed ? Math.max(0, confirmedSalaryMinor - allocatedMinor) : 0;
-  const allocatedPct =
-    base > 0 ? Math.min(100, Math.round((allocatedMinor / base) * 100)) : 0;
+  const leftMinor = Math.max(0, base - allocatedMinor);
+  const remainingPct = base > 0 ? Math.max(0, Math.round((leftMinor / base) * 100)) : 100;
+  const allocatedPct = base > 0 ? Math.min(100, Math.round((allocatedMinor / base) * 100)) : 0;
 
   return (
-    <Card className="flex h-full flex-col">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Salary Partition</CardTitle>
+    <Card className="flex h-full flex-col rounded-[24px] border-gray-100 bg-white">
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-semibold text-black">Salary Partition</CardTitle>
         <Link
           href="/split-rules"
-          className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+          data-figma-brand="true"
+          className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-500 hover:underline focus-visible:outline-2 focus-visible:outline-brand-500"
         >
-          See rules
+          Edit rule
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col justify-between">
-        <div className="relative mx-auto my-2 flex h-44 w-44 items-center justify-center">
+      <CardContent className="flex flex-1 flex-col justify-between pt-2">
+        <div className="relative mx-auto my-2 flex h-52 w-52 items-center justify-center">
           <svg
-            viewBox="0 0 140 140"
+            viewBox="0 0 164 164"
             className="h-full w-full -rotate-90"
             role="img"
-            aria-label={`Salary partition: ${allocatedPct}% allocated across wallets and beneficiaries`}
+            aria-label={`Salary partition: ${allocatedPct}% allocated, ${remainingPct}% remainder`}
           >
-            <circle cx="70" cy="70" r={radius} fill="none" stroke="#EBEBEB" strokeWidth="12" />
+            <circle cx="82" cy="82" r={radius} fill="none" stroke="#EBEBEB" strokeWidth="14" />
             {remainderLen > 0 ? (
               <circle
-                cx="70"
-                cy="70"
+                cx="82"
+                cy="82"
                 r={radius}
                 fill="none"
-                stroke="#34C759"
-                strokeWidth="12"
+                stroke="#D6EDFD"
+                strokeWidth="14"
                 strokeDasharray={`${remainderLen} ${circumference}`}
                 strokeDashoffset={-(walletLen + benLen)}
               />
             ) : null}
             {walletLen > 0 ? (
               <circle
-                cx="70"
-                cy="70"
+                cx="82"
+                cy="82"
                 r={radius}
                 fill="none"
                 stroke="#33A7F5"
-                strokeWidth="12"
+                strokeWidth="14"
                 strokeDasharray={`${walletLen} ${circumference}`}
                 strokeLinecap="round"
               />
             ) : null}
             {benLen > 0 ? (
               <circle
-                cx="70"
-                cy="70"
+                cx="82"
+                cy="82"
                 r={radius}
                 fill="none"
                 stroke="#111827"
-                strokeWidth="12"
+                strokeWidth="14"
                 strokeDasharray={`${benLen} ${circumference}`}
                 strokeDashoffset={-walletLen}
+                strokeLinecap="round"
               />
             ) : null}
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="tabular-money text-2xl font-bold text-black">{allocatedPct}%</span>
-            <span className="text-[11px] font-medium text-gray-700">
-              {hasConfirmed ? "Allocated" : "Planned"}
+          <div className="absolute inset-0 flex flex-col items-center justify-center px-9 text-center">
+            <span className="text-[10px] font-medium leading-tight text-gray-700">
+              Spend Remainder
+            </span>
+            <span className="tabular-money mt-1 text-base font-bold tracking-tight text-black">
+              {formatMinorToCurrency(leftMinor, { currency: currencyCode })}
+            </span>
+            <span className="mt-0.5 text-[10px] font-medium text-brand-700">
+              {remainingPct}% Left for Living
             </span>
           </div>
         </div>
 
-        <div className="mt-4 space-y-2 border-t border-gray-100 pt-3 text-xs">
+        <div className="mt-4 space-y-2 border-t border-gray-100 pt-3.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-2 text-gray-700">
               <span className="h-2.5 w-2.5 rounded-full bg-brand-500" aria-hidden="true" />
@@ -120,8 +127,8 @@ export function SalaryPartitionDonut({
           </div>
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-2 text-gray-700">
-              <span className="h-2.5 w-2.5 rounded-full bg-success-accent" aria-hidden="true" />
-              Unallocated Remaining
+              <span className="h-2.5 w-2.5 rounded-full bg-brand-100" aria-hidden="true" />
+              Spend Remainder
             </span>
             <span className="tabular-money font-semibold text-success-text">
               {formatMinorToCurrency(leftMinor, { currency: currencyCode })}

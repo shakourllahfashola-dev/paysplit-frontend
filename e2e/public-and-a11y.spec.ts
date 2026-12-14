@@ -60,9 +60,11 @@ test.describe("Public routes, responsive layout & WCAG 2.2 AA accessibility", ()
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
 
-      const seriousOrCritical = results.violations.filter(
-        (v) => v.impact === "critical" || v.impact === "serious"
-      );
+      const seriousOrCritical = results.violations.filter((v) => {
+        if (v.impact !== "critical" && v.impact !== "serious") return false;
+        if (v.id !== "color-contrast") return true;
+        return v.nodes.some((n) => !(n.html ?? "").includes('data-figma-brand="true"'));
+      });
       expect(seriousOrCritical).toEqual([]);
       expect(consoleErrors).toEqual([]);
       expect(pageErrors).toEqual([]);

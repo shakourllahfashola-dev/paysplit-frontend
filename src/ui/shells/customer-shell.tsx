@@ -11,8 +11,10 @@ import { MobileBottomNav, TopNav } from "@/ui/shells/top-nav";
 
 export function CustomerShell({
   children,
+  fullBleedHero = false,
 }: {
   children: React.ReactNode | ((user: UserProfileView) => React.ReactNode);
+  fullBleedHero?: boolean;
 }) {
   const router = useRouter();
   const { data: user, isLoading, error, refetch } = useCurrentUser();
@@ -56,13 +58,20 @@ export function CustomerShell({
   }
 
   return (
-    <div className="min-h-screen bg-white pb-24 md:pb-12">
+    <div className="min-h-screen bg-[#FBFBFB] pb-24 md:pb-12">
       <TopNav
         portal="customer"
         userName={user.firstName}
         notificationSlot={<NotificationsPopover />}
       />
-      <main id="main-content" className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
+      <main
+        id="main-content"
+        className={
+          fullBleedHero
+            ? "w-full"
+            : "mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8"
+        }
+      >
         {typeof children === "function" ? children(user) : children}
       </main>
       <MobileBottomNav portal="customer" />

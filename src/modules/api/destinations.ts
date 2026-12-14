@@ -8,6 +8,7 @@ import type {
   MoveToSalaryResponse,
   ResolvedBankAccount,
   TransactionSummaryView,
+  WalletActivityPageResponse,
   WalletCategory,
   WalletDetailView,
   WalletSummaryView,
@@ -46,10 +47,39 @@ export function useWalletDetail(id: string) {
   });
 }
 
-export function useWalletActivity(id: string) {
+export function useAllWalletActivity(filters: {
+  direction?: string;
+  search?: string;
+  page?: number;
+  size?: number;
+}) {
+  const params = new URLSearchParams();
+  if (filters.direction && filters.direction !== "ALL") params.set("direction", filters.direction);
+  if (filters.search?.trim()) params.set("search", filters.search.trim());
+  params.set("page", String(filters.page ?? 0));
+  params.set("size", String(filters.size ?? 10));
+  const qs = params.toString();
+
   return useQuery({
-    queryKey: queryKeys.destinations.walletActivity(id),
-    queryFn: () => apiFetch<TransactionSummaryView[]>(`/v1/wallets/${id}/activity`),
+    queryKey: queryKeys.destinations.allWalletActivity(filters),
+    queryFn: () => apiFetch<WalletActivityPageResponse>(`/v1/wallets/activity?${qs}`),
+  });
+}
+
+export function useWalletActivity(
+  id: string,
+  filters: { direction?: string; search?: string; page?: number; size?: number } = {}
+) {
+  const params = new URLSearchParams();
+  if (filters.direction && filters.direction !== "ALL") params.set("direction", filters.direction);
+  if (filters.search?.trim()) params.set("search", filters.search.trim());
+  params.set("page", String(filters.page ?? 0));
+  params.set("size", String(filters.size ?? 10));
+  const qs = params.toString();
+
+  return useQuery({
+    queryKey: queryKeys.destinations.walletActivity(id, filters),
+    queryFn: () => apiFetch<WalletActivityPageResponse>(`/v1/wallets/${id}/activity?${qs}`),
     enabled: Boolean(id),
   });
 }

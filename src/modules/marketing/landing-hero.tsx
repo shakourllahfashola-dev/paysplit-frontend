@@ -1,7 +1,26 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Smartphone, Sparkles } from "lucide-react";
+import { ArrowRight, Bell } from "lucide-react";
 import { BrandLogo } from "@/ui/primitives/brand-logo";
 import { Button } from "@/ui/primitives/button";
+
+function AppleStoreMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 fill-white" aria-hidden="true">
+      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+    </svg>
+  );
+}
+
+function GooglePlayMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
+      <path d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.34V3.154c0-.518.227-.997.61-1.34z" fill="#32BBFF" />
+      <path d="M17.213 8.58L13.793 12l3.42 3.42 3.866-2.203c.723-.412.723-1.454 0-1.866L17.213 8.58z" fill="#FFCE00" />
+      <path d="M17.213 15.42L13.793 12 3.61 22.186c.42.36 1.035.437 1.564.136l12.039-6.902z" fill="#F43249" />
+      <path d="M17.213 8.58L5.174 1.678c-.529-.301-1.144-.224-1.564.136L13.793 12l3.42-3.42z" fill="#00E273" />
+    </svg>
+  );
+}
 
 export function LandingHero({ blurred = false }: { blurred?: boolean }) {
   const HeaderTag = blurred ? "div" : "header";
@@ -9,17 +28,22 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
   const MainTag = blurred ? "div" : "main";
 
   const content = (
-    <div className="relative min-h-screen overflow-hidden bg-[#020508] text-white">
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#03060A] text-white">
+      {/* Bottom-left deep ocean glow + dark reflective slate floor matching Figma */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(60% 55% at 15% 75%, rgba(20, 67, 98, 0.42) 0%, rgba(2, 5, 8, 0) 70%), radial-gradient(50% 45% at 72% 45%, rgba(31, 100, 147, 0.28) 0%, rgba(2, 5, 8, 0) 72%)",
+            "radial-gradient(52% 48% at 14% 72%, rgba(20, 92, 138, 0.42) 0%, rgba(3, 6, 10, 0) 72%), radial-gradient(45% 42% at 72% 44%, rgba(31, 100, 147, 0.24) 0%, rgba(3, 6, 10, 0) 70%)",
         }}
       />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#161A1E] via-[#0B0F13]/85 to-transparent"
+      />
 
-      <HeaderTag className="relative z-20 mx-auto flex h-20 max-w-[1360px] items-center justify-between px-6 lg:px-10">
+      <HeaderTag className="relative z-20 mx-auto flex h-20 w-full max-w-[1360px] items-center justify-between px-6 lg:px-10">
         {blurred ? (
           <div className="inline-flex items-center">
             <BrandLogo variant="dark" markTone="brand" />
@@ -35,7 +59,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
 
         <NavTag
           {...(blurred ? {} : { "aria-label": "Marketing navigation" })}
-          className="hidden items-center gap-8 text-sm font-normal text-white/85 md:flex"
+          className="hidden items-center gap-10 text-sm font-normal text-white/90 md:flex"
         >
           {blurred ? (
             <>
@@ -64,7 +88,7 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white">
                 Login <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-medium text-white">
+              <span className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 text-sm font-medium text-white">
                 Get Started <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </>
@@ -88,38 +112,34 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
 
       <MainTag
         id={blurred ? undefined : "features"}
-        className="relative z-10 mx-auto grid min-h-[calc(100vh-5rem)] max-w-[1360px] grid-cols-1 items-center gap-12 px-6 pt-6 pb-16 lg:grid-cols-12 lg:px-10 lg:py-0"
+        className="relative z-10 mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-1 items-center gap-10 px-6 pt-8 pb-12 lg:grid-cols-12 lg:px-10 lg:py-0"
       >
-        <div className="max-w-[520px] lg:col-span-5">
+        <div className="max-w-[540px] lg:col-span-5">
           {blurred ? (
-            <p className="text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl lg:text-[56px] lg:leading-[1.08]">
+            <p className="text-4xl font-normal tracking-[-0.03em] text-white sm:text-5xl lg:text-[62px] lg:leading-[1.06]">
               We automate salary partitions that ignite financial clarity.
             </p>
           ) : (
-            <h1 className="text-4xl font-normal tracking-[-0.025em] text-white sm:text-5xl lg:text-[56px] lg:leading-[1.08]">
+            <h1 className="text-4xl font-normal tracking-[-0.03em] text-white sm:text-5xl lg:text-[62px] lg:leading-[1.06]">
               We automate salary partitions that ignite financial clarity.
             </h1>
           )}
 
-          <p className="mt-5 text-sm leading-relaxed text-white/75 sm:text-base">
-            Configure priority percentages and fixed payouts once. Every confirmed paycheck splits automatically into your Wallets and verified Beneficiaries.
-          </p>
-
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
             {blurred ? (
               <>
-                <span className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-[#0d1115]/90 px-4 py-2.5 text-left text-white">
-                  <Smartphone className="h-5 w-5 text-brand-400" aria-hidden="true" />
+                <span className="inline-flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-[#101316] px-4 text-left text-white">
+                  <AppleStoreMark />
                   <span className="leading-tight">
                     <span className="block text-[10px] text-white/75">Download on the</span>
                     <span className="block text-sm font-semibold">App Store</span>
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-[#0d1115]/90 px-4 py-2.5 text-left text-white">
-                  <Sparkles className="h-5 w-5 text-brand-400" aria-hidden="true" />
+                <span className="inline-flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-[#101316] px-4 text-left text-white">
+                  <GooglePlayMark />
                   <span className="leading-tight">
-                    <span className="block text-[10px] text-white/75">Get it on</span>
-                    <span className="block text-sm font-semibold">Google Play</span>
+                    <span className="block text-[10px] text-white/75">Download on the</span>
+                    <span className="block text-sm font-semibold">Google play</span>
                   </span>
                 </span>
               </>
@@ -127,9 +147,9 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
               <>
                 <Link
                   href="/register"
-                  className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-[#0d1115]/90 px-4 py-2.5 text-left text-white transition-colors hover:border-white/25 hover:bg-[#131920] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+                  className="inline-flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-[#101316] px-4 text-left text-white transition-colors hover:border-white/30 hover:bg-[#171c20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
                 >
-                  <Smartphone className="h-5 w-5 text-brand-400" aria-hidden="true" />
+                  <AppleStoreMark />
                   <span className="leading-tight">
                     <span className="block text-[10px] text-white/75">Download on the</span>
                     <span className="block text-sm font-semibold">App Store</span>
@@ -137,12 +157,12 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-[#0d1115]/90 px-4 py-2.5 text-left text-white transition-colors hover:border-white/25 hover:bg-[#131920] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+                  className="inline-flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-[#101316] px-4 text-left text-white transition-colors hover:border-white/30 hover:bg-[#171c20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
                 >
-                  <Sparkles className="h-5 w-5 text-brand-400" aria-hidden="true" />
+                  <GooglePlayMark />
                   <span className="leading-tight">
-                    <span className="block text-[10px] text-white/75">Get it on</span>
-                    <span className="block text-sm font-semibold">Google Play</span>
+                    <span className="block text-[10px] text-white/75">Download on the</span>
+                    <span className="block text-sm font-semibold">Google play</span>
                   </span>
                 </Link>
               </>
@@ -150,60 +170,116 @@ export function LandingHero({ blurred = false }: { blurred?: boolean }) {
           </div>
         </div>
 
-        {/* Crisp Figma-aligned laptop screen preview */}
+        {/* Angled 3D Laptop Preview matching Figma Hero Dashboard */}
         <div aria-hidden="true" className="lg:col-span-7">
-          <div className="mx-auto max-w-2xl rounded-[24px] border border-white/15 bg-[#0c1620] p-3 shadow-2xl">
-            <div className="rounded-[16px] bg-white p-5 text-black">
-              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                <BrandLogo variant="light" size="sm" />
-                <div className="flex items-center gap-4 text-[11px] font-medium text-gray-700">
-                  <span className="font-semibold text-black">Dashboard</span>
-                  <span>Destinations</span>
-                  <span>Split Rules</span>
+          <div className="mx-auto max-w-[740px] lg:[transform:perspective(1800px)_rotateY(-9deg)_rotateX(3deg)]">
+            <div className="rounded-t-[24px] border-[6px] border-[#262B31] bg-[#0B0E12] shadow-[0_32px_90px_rgba(0,0,0,0.75)]">
+              <div className="mx-auto h-2 w-16 rounded-b-md bg-[#1C2127]" />
+              <div className="overflow-hidden rounded-b-[16px] bg-white text-black">
+                {/* Miniature TopNav */}
+                <div className="flex items-center justify-between border-b border-gray-100 bg-white px-4 py-2">
+                  <BrandLogo variant="light" size="sm" />
+                  <div className="hidden items-center gap-4 text-[10px] text-gray-600 sm:flex">
+                    <span className="border-b-2 border-brand-500 pb-0.5 font-semibold text-black">Dashboard</span>
+                    <span>Transactions</span>
+                    <span>Destinations</span>
+                    <span>Split Rules</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[10px] font-medium text-gray-800">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-800 text-[9px] text-white">
+                      P
+                    </span>
+                    <span>Paul</span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                <div className="rounded-xl border border-brand-100 bg-kpi-gradient p-3">
-                  <p className="text-[10px] text-gray-700">Confirmed Salary</p>
-                  <p className="tabular-money mt-1 text-sm font-bold text-black">₦850,000.00</p>
-                </div>
-                <div className="rounded-xl border border-gray-100 bg-surface-subtle p-3">
-                  <p className="text-[10px] text-gray-700">Wallet Reserves</p>
-                  <p className="tabular-money mt-1 text-sm font-bold text-brand-700">₦425,000.00</p>
-                </div>
-                <div className="rounded-xl border border-gray-100 bg-surface-subtle p-3">
-                  <p className="text-[10px] text-gray-700">Beneficiaries Paid</p>
-                  <p className="tabular-money mt-1 text-sm font-bold text-black">₦170,000.00</p>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-5 gap-3">
-                <div className="col-span-3 rounded-xl border border-gray-100 p-3">
-                  <p className="text-[11px] font-semibold text-black">Automated Split Partition</p>
-                  <div className="mt-3 space-y-2 text-[11px]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-700">Annual Rent Reserve (30%)</span>
-                      <span className="tabular-money font-semibold text-black">₦255,000</span>
+                {/* Miniature Dark Hero + Notification + Overlapping Ice KPI Cards */}
+                <div className="bg-paysplit-dashboard-hero px-4 pt-4 pb-12 text-white">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">Good Afternoon, Paul!</p>
+                      <p className="text-[10px] text-white/65">Saturday, December 25th, 2025</p>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-gray-100">
-                      <div className="h-1.5 w-[55%] rounded-full bg-brand-500" />
+                    <div className="hidden w-48 rounded-xl border border-white/10 bg-white/[0.06] p-2.5 text-[9px] backdrop-blur sm:block">
+                      <div className="flex items-center justify-between text-white/80">
+                        <span className="inline-flex items-center gap-1 font-medium">
+                          <Bell className="h-2.5 w-2.5" /> Notification
+                        </span>
+                        <span className="text-brand-400">View &gt;</span>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-white/75">
+                        Payroll deposit settled and deterministic split rules executed cleanly.
+                      </p>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-700">Mum Allowance (Fixed)</span>
-                      <span className="tabular-money font-semibold text-black">₦120,000</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-lg border border-white/20 px-2.5 py-1 text-[10px] text-white">
+                        Export
+                      </span>
+                      <span className="rounded-lg bg-brand-500 px-2.5 py-1 text-[10px] font-medium text-white">
+                        + Create Wallet
+                      </span>
                     </div>
                   </div>
                 </div>
-                <div className="col-span-2 flex flex-col justify-between rounded-xl border border-gray-100 bg-surface-subtle p-3">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success-text">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Auto-Split Active
-                  </span>
-                  <p className="tabular-money text-lg font-bold text-black">70% Routed</p>
-                  <p className="text-[10px] text-gray-700">Priority rules #1–#4 completed</p>
+
+                <div className="px-4 pb-4">
+                  <div className="-mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <div className="bg-kpi-ice rounded-xl border border-brand-100/70 p-2.5 shadow-xs">
+                      <p className="text-[9px] text-gray-600">Unallocated Balance</p>
+                      <p className="tabular-money mt-1 text-sm font-bold text-black">₦850,000</p>
+                      <p className="mt-1 text-[8px] text-gray-600">Direct deposit via Access Bank</p>
+                    </div>
+                    <div className="bg-kpi-ice rounded-xl border border-brand-100/70 p-2.5 shadow-xs">
+                      <p className="text-[9px] text-gray-600">Split Allocation</p>
+                      <p className="tabular-money mt-1 text-sm font-bold text-black">₦612,500</p>
+                      <p className="mt-1 text-[8px] font-medium text-success-text">↑ 72% of Salary</p>
+                    </div>
+                    <div className="bg-kpi-ice rounded-xl border border-brand-100/70 p-2.5 shadow-xs">
+                      <p className="text-[9px] text-gray-600">Total in Wallets</p>
+                      <p className="tabular-money mt-1 text-sm font-bold text-black">₦1,610,000</p>
+                      <p className="mt-1 text-[8px] text-gray-600">4 Target Pockets</p>
+                    </div>
+                    <div className="bg-kpi-ice rounded-xl border border-brand-100/70 p-2.5 shadow-xs">
+                      <p className="text-[9px] text-gray-600">Next Split Run</p>
+                      <p className="mt-1 text-sm font-bold text-black">Dec 25, 2026</p>
+                      <p className="mt-1 text-[8px] font-medium text-success-text">Expected Ready</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-12 gap-2.5">
+                    <div className="col-span-8 rounded-xl border border-gray-100 bg-white p-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[10px] font-semibold text-black">Salary Allocation &amp; Split Cash Flow</p>
+                        <span className="text-[9px] text-success-text">+18% from last month</span>
+                      </div>
+                      <div className="mt-3 flex h-20 items-end justify-between gap-2 border-b border-dashed border-gray-200 px-2 pb-1">
+                        {[55, 72, 48, 86, 65, 92].map((h, i) => (
+                          <div key={i} className="flex flex-1 flex-col items-center gap-0.5">
+                            <div
+                              className="w-full rounded-t bg-brand-400/90"
+                              style={{ height: `${Math.round(h * 0.55)}px` }}
+                            />
+                            <div
+                              className="w-full rounded-b bg-brand-100"
+                              style={{ height: `${Math.round((100 - h) * 0.25)}px` }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="col-span-4 flex flex-col items-center justify-center rounded-xl border border-gray-100 bg-white p-3 text-center">
+                      <p className="self-start text-[10px] font-semibold text-black">Salary Partition</p>
+                      <div className="mt-2 flex h-16 w-16 flex-col items-center justify-center rounded-full border-[6px] border-brand-500 border-r-black border-b-brand-100">
+                        <span className="text-[7px] text-gray-600">Remainder</span>
+                        <span className="tabular-money text-[10px] font-bold text-black">₦237.5k</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+            {/* Laptop Deck Base */}
+            <div className="mx-auto h-3.5 w-[104%] -translate-x-[2%] rounded-b-2xl border-t border-white/10 bg-gradient-to-b from-[#30363D] to-[#111519] shadow-2xl" />
           </div>
         </div>
       </MainTag>

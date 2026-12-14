@@ -12,8 +12,11 @@ export const queryKeys = {
   destinations: {
     banks: ["banks"] as const,
     wallets: ["wallets"] as const,
+    allWalletActivity: (filters: Record<string, string | number | undefined>) =>
+      ["wallets", "activity", filters] as const,
     walletDetail: (id: string) => ["wallets", id] as const,
-    walletActivity: (id: string) => ["wallets", id, "activity"] as const,
+    walletActivity: (id: string, filters?: Record<string, string | number | undefined>) =>
+      ["wallets", id, "activity", filters ?? {}] as const,
     beneficiaries: ["beneficiaries"] as const,
     beneficiaryDetail: (id: string) => ["beneficiaries", id] as const,
     beneficiaryTransfers: (id: string) => ["beneficiaries", id, "transfers"] as const,

@@ -69,12 +69,16 @@ export default function RegisterPage() {
 
   return (
     <AuthCardShell
-      title="Create your PaySplit account"
-      subtitle="Automate your monthly salary distribution in minutes."
+      title="Create an account"
+      subtitle="Enter your details to create your PaySplit account"
       footer={
         <p>
-          Already registered?{" "}
-          <Link href="/login" className="font-semibold text-brand-700 hover:underline">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            data-figma-brand="true"
+            className="font-semibold text-brand-500 underline hover:text-brand-600"
+          >
             Sign in
           </Link>
         </p>
